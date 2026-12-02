@@ -1,11 +1,14 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { getPrismaClient } from "@/lib/db";
 import { auth } from "@/modules/identity/auth";
 import { getAuthProviderAvailability } from "@/modules/identity/auth-config";
 import {
   resolvePostLoginDestination,
   sanitizeCallbackUrl,
+  STAFF_ACCESS_DENIED_ERROR,
 } from "@/modules/identity/auth-redirect";
 
 type SearchParams = Promise<{
@@ -13,6 +16,39 @@ type SearchParams = Promise<{
   error?: string;
   mode?: string;
 }>;
+
+function StaffAccessDeniedRecovery() {
+  return (
+    <main className="bg-background text-foreground min-h-screen">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
+        <div className="mb-8 space-y-3">
+          <p className="text-sm tracking-[0.2em] text-stone-500 uppercase">
+            Mehmooda Aftab
+          </p>
+          <h1 className="font-display text-4xl tracking-tight text-stone-900">
+            Admin access unavailable
+          </h1>
+          <p className="text-sm text-stone-600">
+            Your signed-in session could not be authorized for the staff
+            administration area. This may be due to an expired staff session,
+            incomplete MFA, or missing permissions. Sign out and sign in again,
+            or return to the storefront. Roles are never assigned from the
+            browser.
+          </p>
+        </div>
+        <div className="bg-card flex flex-col gap-3 rounded-sm border border-stone-300/80 p-5 sm:p-6">
+          <SignOutButton className="bg-primary text-primary-foreground inline-flex w-full items-center justify-center rounded-sm px-3.5 py-2 text-sm" />
+          <Link
+            href="/"
+            className="border-border text-foreground hover:bg-secondary inline-flex items-center justify-center rounded-sm border px-3.5 py-2 text-sm"
+          >
+            Return to storefront
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 export default async function AuthLoginPage({
   searchParams,
@@ -22,8 +58,13 @@ export default async function AuthLoginPage({
   const params = await searchParams;
   const callbackUrl = sanitizeCallbackUrl(params.callbackUrl);
   const session = await auth();
+  const errorCode = params.error?.trim() || null;
 
   if (session?.user?.id) {
+    if (errorCode === STAFF_ACCESS_DENIED_ERROR) {
+      return <StaffAccessDeniedRecovery />;
+    }
+
     const prisma = getPrismaClient();
     const destination = await resolvePostLoginDestination(
       prisma,
@@ -31,19 +72,26 @@ export default async function AuthLoginPage({
         userId: session.user.id,
         typ: session.typ,
         kind: session.kind,
+        sid: session.sid,
       },
       params.callbackUrl,
     );
-    redirect(destination);
+
+    if (destination.outcome === "redirect") {
+      redirect(destination.path);
+    }
+
+    return <StaffAccessDeniedRecovery />;
   }
 
   const availability = getAuthProviderAvailability();
   const initialMode = params.mode === "register" ? "register" : "signin";
   // Pass Auth.js error *code* only — LoginForm maps to safe copy.
-  const initialErrorCode = params.error?.trim() || null;
+  const initialErrorCode =
+    errorCode && errorCode !== STAFF_ACCESS_DENIED_ERROR ? errorCode : null;
 
   return (
-    <main className="min-h-screen bg-[#f4efe6] text-stone-900">
+    <main className="bg-background text-foreground min-h-screen">
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
         <div className="mb-8 space-y-3">
           <p className="text-sm tracking-[0.2em] text-stone-500 uppercase">
@@ -68,7 +116,7 @@ export default async function AuthLoginPage({
           </p>
         ) : null}
 
-        <div className="rounded-sm border border-stone-300/80 bg-[#faf7f1] p-5 sm:p-6">
+        <div className="bg-card rounded-sm border border-stone-300/80 p-5 sm:p-6">
           <LoginForm
             availability={availability}
             callbackUrl={callbackUrl}

@@ -9,23 +9,40 @@ export type StorefrontAuthViewer = {
   authenticated: boolean;
   /** True only for fully elevated staff sessions (not MFA-pending). */
   showAdminLink: boolean;
+  /** Server session display name; never client-supplied. */
+  displayName: string | null;
 };
+
+function resolveDisplayName(
+  session: Session | null | undefined,
+): string | null {
+  const raw = session?.user?.name;
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
 
 export function resolveStorefrontAuthViewer(
   session: Session | null | undefined,
 ): StorefrontAuthViewer {
   const authenticated = Boolean(session?.user?.id);
   if (!authenticated) {
-    return { authenticated: false, showAdminLink: false };
+    return {
+      authenticated: false,
+      showAdminLink: false,
+      displayName: null,
+    };
   }
 
-  const showAdminLink = session?.kind === "STAFF" && session.typ === "session";
+  const displayName = resolveDisplayName(session);
 
   // MFA-pending staff remain authenticated for Sign out / My Account UX,
   // but must not see an Admin destination until MFA completes.
   if (session?.typ === MFA_PENDING_TYP) {
-    return { authenticated: true, showAdminLink: false };
+    return { authenticated: true, showAdminLink: false, displayName };
   }
 
-  return { authenticated: true, showAdminLink };
+  const showAdminLink = session?.kind === "STAFF" && session.typ === "session";
+
+  return { authenticated: true, showAdminLink, displayName };
 }

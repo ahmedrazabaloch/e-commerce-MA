@@ -25,7 +25,7 @@ export default async function AdminOverviewPage() {
         actions={
           <Link
             href="/admin/products/new"
-            className="inline-flex rounded-sm bg-stone-900 px-3.5 py-2 text-sm text-stone-50 hover:bg-stone-800"
+            className="bg-primary text-primary-foreground inline-flex rounded-sm px-3.5 py-2 text-sm hover:opacity-90"
           >
             New product
           </Link>

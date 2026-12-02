@@ -9,6 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  DEFAULT_COUNTRY_CODE,
+  normalizeCountryCode,
+} from "@/modules/storefront/countries";
 
 type StorePrefs = {
   country: string;
@@ -46,9 +50,41 @@ const PREFS_KEY = "ma.storefront.prefs";
 const WISHLIST_KEY = "ma.storefront.wishlist";
 const BAG_KEY = "ma.storefront.bag";
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+function sanitizePrefs(value: unknown, fallbackCountry: string): StorePrefs {
+  const fallback = {
+    country: normalizeCountryCode(fallbackCountry),
+    currency: "PKR",
+  };
+  if (!value || typeof value !== "object") return fallback;
+  const record = value as Record<string, unknown>;
+  const country = normalizeCountryCode(
+    typeof record.country === "string" ? record.country : fallback.country,
+  );
+  const currency =
+    typeof record.currency === "string" && record.currency.trim().length > 0
+      ? record.currency.trim().toUpperCase()
+      : fallback.currency;
+  return { country, currency };
+}
+
+export function StoreProvider({
+  children,
+  /**
+   * Optional trusted-proxy country hint from the server.
+   * Applied only when localStorage has no stored prefs — never overwrites a
+   * manual selection.
+   */
+  detectedCountryCode = null,
+}: {
+  children: ReactNode;
+  detectedCountryCode?: string | null;
+}) {
+  const initialCountry = normalizeCountryCode(
+    detectedCountryCode,
+    DEFAULT_COUNTRY_CODE,
+  );
   const [prefs, setPrefs] = useState<StorePrefs>({
-    country: "PK",
+    country: initialCountry,
     currency: "PKR",
   });
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -63,7 +99,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const storedPrefs = window.localStorage.getItem(PREFS_KEY);
       if (storedPrefs) {
-        setPrefs(JSON.parse(storedPrefs) as StorePrefs);
+        // Manual / prior selection always wins over automatic detection.
+        setPrefs(sanitizePrefs(JSON.parse(storedPrefs), DEFAULT_COUNTRY_CODE));
+      } else {
+        setPrefs({
+          country: normalizeCountryCode(
+            detectedCountryCode,
+            DEFAULT_COUNTRY_CODE,
+          ),
+          currency: "PKR",
+        });
       }
       const storedWishlist = window.localStorage.getItem(WISHLIST_KEY);
       if (storedWishlist) {
@@ -77,6 +122,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Ignore malformed local preferences.
     }
     setHydrated(true);
+    // detectedCountryCode is intentionally only consulted on first hydrate.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -95,7 +142,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [bag, hydrated]);
 
   const setCountry = useCallback((country: string) => {
-    setPrefs((current) => ({ ...current, country }));
+    setPrefs((current) => ({
+      ...current,
+      country: normalizeCountryCode(country, current.country),
+    }));
   }, []);
 
   const setCurrency = useCallback((currency: string) => {

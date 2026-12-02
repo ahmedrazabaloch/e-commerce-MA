@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/storefront/content-page";
+import { buildPageMetadata } from "@/modules/storefront/seo/metadata";
 
-export const metadata: Metadata = {
+const DESCRIPTION =
+  "Visit our Karachi atelier for private appointments, bridal consultations, and fabric selection. Walk-ins are limited — booking helps us prepare for your visit.";
+
+export const metadata: Metadata = buildPageMetadata({
   title: "The Atelier",
-};
+  description: DESCRIPTION,
+  pathname: "/atelier",
+});
 
 export default function AtelierPage() {
   return (
     <ContentPage
       eyebrow="The Atelier"
       title="Where the work happens."
-      description="Visit our Karachi atelier for private appointments, bridal consultations, and fabric selection. Walk-ins are limited — booking helps us prepare for your visit."
+      description={DESCRIPTION}
     >
       <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr]">
-        <div className="space-y-4 border border-stone-200 bg-[#f3eee5] p-8">
+        <div className="bg-card space-y-4 border border-stone-200 p-8">
           <h2 className="font-display text-2xl">Studio hours</h2>
           <ul className="space-y-2 text-sm text-stone-600">
             <li>Monday – Saturday · 11:00 – 19:00</li>
@@ -22,12 +28,12 @@ export default function AtelierPage() {
           </ul>
           <Link
             href="/book-appointment"
-            className="inline-flex bg-stone-900 px-5 py-3 text-xs tracking-[0.18em] text-[#f7f3ec] uppercase"
+            className="bg-primary text-primary-foreground inline-flex px-5 py-3 text-xs tracking-[0.18em] uppercase"
           >
             Book appointment
           </Link>
         </div>
-        <div className="bg-[#2a2623] p-8 text-[#f4efe6]">
+        <div className="bg-primary text-primary-foreground p-8">
           <p className="text-[0.65rem] tracking-[0.24em] uppercase opacity-70">
             Address
           </p>

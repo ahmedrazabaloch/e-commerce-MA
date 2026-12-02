@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 import type { StorefrontCategory } from "@/modules/storefront/catalog/types";
 
 const TONE_CLASS: Record<StorefrontCategory["panelTone"], string> = {
-  ivory: "bg-[#f4efe6] text-stone-800",
-  sand: "bg-[#e7dfd2] text-stone-800",
-  rose: "bg-[#e9d8d4] text-stone-800",
-  ink: "bg-[#2a2623] text-[#f4efe6]",
-  sage: "bg-[#d7ddd4] text-stone-800",
-  blush: "bg-[#ead9cf] text-stone-800",
+  ivory: "bg-background text-foreground",
+  sand: "bg-secondary text-foreground",
+  rose: "bg-secondary text-foreground",
+  ink: "bg-primary text-primary-foreground",
+  sage: "bg-muted text-foreground",
+  blush: "bg-secondary text-foreground",
 };
 
 type EditorialPanelProps = {

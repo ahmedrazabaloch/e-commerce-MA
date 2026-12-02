@@ -12,11 +12,13 @@ export function AdminPageHeader({
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="font-display text-3xl tracking-tight text-stone-900 sm:text-4xl">
+        <h1 className="font-display text-foreground text-3xl tracking-tight sm:text-4xl">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-2xl text-sm text-stone-600">{description}</p>
+          <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -34,7 +36,7 @@ export function AdminPanel({
   return (
     <section
       className={cn(
-        "rounded-sm border border-stone-300/80 bg-[#faf7f1] p-4 sm:p-6",
+        "border-border bg-card text-card-foreground rounded-sm border p-4 sm:p-6",
         className,
       )}
     >
@@ -55,11 +57,12 @@ export function AdminButton({
       className={cn(
         "inline-flex items-center justify-center rounded-sm px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
         variant === "primary" &&
-          "bg-stone-900 text-stone-50 hover:bg-stone-800",
+          "bg-primary text-primary-foreground hover:opacity-90",
         variant === "secondary" &&
-          "border border-stone-400 bg-transparent text-stone-800 hover:bg-stone-200/50",
-        variant === "danger" && "bg-rose-900 text-rose-50 hover:bg-rose-800",
-        variant === "ghost" && "text-stone-700 hover:bg-stone-200/60",
+          "border-border text-foreground hover:bg-secondary border bg-transparent",
+        variant === "danger" &&
+          "bg-destructive text-primary-foreground hover:opacity-90",
+        variant === "ghost" && "text-foreground hover:bg-secondary/80",
         className,
       )}
       {...props}
@@ -80,26 +83,28 @@ export function AdminField({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-stone-800">
+      <label htmlFor={htmlFor} className="text-foreground text-sm font-medium">
         {label}
       </label>
       {children}
-      {hint ? <p className="text-xs text-stone-500">{hint}</p> : null}
+      {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
     </div>
   );
 }
 
 export const adminInputClass =
-  "w-full rounded-sm border border-stone-400/70 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-stone-700";
+  "border-input bg-background text-foreground focus:border-ring focus:ring-ring/40 w-full rounded-sm border px-3 py-2 text-sm outline-none focus:ring-1";
 
 export function StatusBadge({ status }: { status: string }) {
   const tone =
-    status === "PUBLISHED"
+    status === "PUBLISHED" || status === "CONFIRMED" || status === "ACCEPTED"
       ? "bg-emerald-100 text-emerald-900"
-      : status === "DRAFT"
-        ? "bg-amber-100 text-amber-950"
-        : status === "ARCHIVED"
-          ? "bg-stone-200 text-stone-700"
+      : status === "DRAFT" || status === "PENDING"
+        ? "bg-secondary text-foreground"
+        : status === "ARCHIVED" ||
+            status === "REJECTED" ||
+            status === "CANCELLED"
+          ? "bg-muted text-muted-foreground"
           : "bg-sky-100 text-sky-950";
   return (
     <span

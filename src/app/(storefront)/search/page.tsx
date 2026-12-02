@@ -4,14 +4,20 @@ import { EmptyState } from "@/components/storefront/empty-state";
 import { ProductCard } from "@/components/storefront/product-card";
 import { STOREFRONT_CATEGORIES } from "@/modules/storefront/catalog/categories";
 import { searchPublishedProducts } from "@/modules/storefront/catalog/products";
+import {
+  NOINDEX_FOLLOW,
+  buildPageMetadata,
+} from "@/modules/storefront/seo/metadata";
 
 /** Published search must not serve a statically cached result set. */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Search",
-  robots: { index: false, follow: true },
-};
+  description: "Search published Mehmooda Aftab collections and pieces.",
+  pathname: "/search",
+  robots: NOINDEX_FOLLOW,
+});
 
 type PageProps = {
   searchParams: Promise<{ q?: string }>;
@@ -95,7 +101,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
               <li key={category.slug}>
                 <Link
                   href={category.href}
-                  className="block border border-stone-200 bg-[#f3eee5] px-5 py-6 transition-colors hover:border-stone-400"
+                  className="bg-card block border border-stone-200 px-5 py-6 transition-colors hover:border-stone-400"
                 >
                   <p className="font-display text-2xl">{category.name}</p>
                   <p className="mt-2 text-sm text-stone-600">

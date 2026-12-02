@@ -62,6 +62,7 @@ export const UTILITY_LINKS = {
   bag: "/bag",
 } as const;
 
+/** @deprecated Prefer listCountryOptions() from countries.ts (full ISO list). */
 export const DELIVERY_COUNTRIES = [
   { code: "PK", label: "Pakistan" },
   { code: "AE", label: "United Arab Emirates" },

@@ -56,6 +56,17 @@ export const envSchema = z.object({
   SMTP_USER: optionalNonEmptyString,
   SMTP_PASSWORD: optionalNonEmptyString,
   EMAIL_FROM: optionalNonEmptyString,
+  /**
+   * Optional business inbox for new appointment-request notifications.
+   * When unset, the application may fall back to EMAIL_FROM as the recipient
+   * (sender remains EMAIL_FROM). Never hardcode addresses in source.
+   */
+  APPOINTMENT_NOTIFY_EMAIL: optionalNonEmptyString,
+  /**
+   * Optional business inbox for new quotation-inquiry notifications.
+   * When unset, falls back to EMAIL_FROM as the recipient (sender remains EMAIL_FROM).
+   */
+  QUOTE_NOTIFY_EMAIL: optionalNonEmptyString,
 
   // Optional until staff MFA enrollment/verification runs
   STAFF_MFA_ENCRYPTION_KEY: optionalNonEmptyString,
@@ -71,6 +82,15 @@ export const envSchema = z.object({
 
   // Optional media root for product originals/variants (defaults to ./media)
   MEDIA_ROOT: optionalNonEmptyString,
+
+  /**
+   * Trusted edge country detection for storefront prefs (optional).
+   * off | cloudflare | vercel — never trust arbitrary client country headers.
+   * When unset/off, automatic detection is disabled (Pakistan fallback in UI).
+   */
+  TRUSTED_PROXY_COUNTRY_MODE: optionalNonEmptyString,
+  /** Optional override header name (defaults: cf-ipcountry / x-vercel-ip-country). */
+  TRUSTED_PROXY_COUNTRY_HEADER: optionalNonEmptyString,
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

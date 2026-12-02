@@ -185,7 +185,7 @@ export function LoginForm({
         />
       ) : null}
 
-      <div className="flex gap-2 rounded-sm border border-stone-300/80 bg-[#faf7f1] p-1">
+      <div className="bg-card flex gap-2 rounded-sm border border-stone-300/80 p-1">
         <button
           type="button"
           className={`flex-1 rounded-sm px-3 py-2 text-sm transition ${

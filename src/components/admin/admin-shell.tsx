@@ -32,8 +32,8 @@ function NavLinks({
             className={cn(
               "rounded-sm px-3 py-2 text-sm tracking-wide transition-colors",
               active
-                ? "bg-stone-800 text-stone-50"
-                : "text-stone-300 hover:bg-stone-800/60 hover:text-stone-50",
+                ? "bg-admin-sidebar-active text-admin-sidebar-foreground"
+                : "text-admin-sidebar-muted hover:bg-admin-sidebar-hover hover:text-admin-sidebar-foreground",
             )}
           >
             {item.label}
@@ -48,41 +48,41 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#f4efe6] text-stone-900">
+    <div className="bg-background text-foreground min-h-screen">
       <div className="lg:grid lg:min-h-screen lg:grid-cols-[16rem_1fr]">
-        <aside className="hidden border-r border-stone-800/20 bg-[#1c1917] lg:flex lg:flex-col">
-          <div className="border-b border-stone-700/50 px-5 py-6">
-            <p className="font-display text-2xl tracking-[0.04em] text-stone-50">
+        <aside className="border-admin-sidebar-border/40 bg-admin-sidebar hidden border-r lg:flex lg:flex-col">
+          <div className="border-admin-sidebar-border border-b px-5 py-6">
+            <p className="font-display text-admin-sidebar-foreground text-2xl tracking-[0.04em]">
               Mehmooda Aftab
             </p>
-            <p className="mt-1 text-xs tracking-[0.18em] text-stone-400 uppercase">
-              Catalog Admin
+            <p className="text-admin-sidebar-muted mt-1 text-xs tracking-[0.18em] uppercase">
+              Admin
             </p>
           </div>
           <div className="flex flex-1 flex-col px-3 py-5">
             <NavLinks />
-            <div className="mt-auto border-t border-stone-700/50 pt-4">
+            <div className="border-admin-sidebar-border mt-auto border-t pt-4">
               <SignOutButton
                 label="Logout"
-                className="w-full rounded-sm px-3 py-2 text-left text-sm tracking-wide text-stone-300 transition-colors hover:bg-stone-800/60 hover:text-stone-50"
+                className="text-admin-sidebar-muted hover:bg-admin-sidebar-hover hover:text-admin-sidebar-foreground w-full rounded-sm px-3 py-2 text-left text-sm tracking-wide transition-colors"
               />
             </div>
           </div>
         </aside>
 
         <div className="flex min-h-screen flex-col">
-          <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-300/70 bg-[#f4efe6]/95 px-4 py-3 backdrop-blur lg:hidden">
+          <header className="border-border bg-background/95 sticky top-0 z-20 flex items-center justify-between border-b px-4 py-3 backdrop-blur lg:hidden">
             <div>
-              <p className="font-display text-xl text-stone-900">
+              <p className="font-display text-foreground text-xl">
                 Mehmooda Aftab
               </p>
-              <p className="text-[0.65rem] tracking-[0.18em] text-stone-500 uppercase">
-                Catalog Admin
+              <p className="text-muted-foreground text-[0.65rem] tracking-[0.18em] uppercase">
+                Admin
               </p>
             </div>
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-stone-400/60"
+              className="border-border inline-flex h-10 w-10 items-center justify-center rounded-sm border"
               aria-expanded={open}
               aria-controls="admin-mobile-nav"
               onClick={() => setOpen((value) => !value)}
@@ -95,13 +95,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {open ? (
             <div
               id="admin-mobile-nav"
-              className="border-b border-stone-300 bg-[#1c1917] px-3 py-4 lg:hidden"
+              className="border-border bg-admin-sidebar border-b px-3 py-4 lg:hidden"
             >
               <NavLinks onNavigate={() => setOpen(false)} />
-              <div className="mt-4 border-t border-stone-700/50 pt-4">
+              <div className="border-admin-sidebar-border mt-4 border-t pt-4">
                 <SignOutButton
                   label="Logout"
-                  className="w-full rounded-sm px-3 py-2 text-left text-sm tracking-wide text-stone-300 transition-colors hover:bg-stone-800/60 hover:text-stone-50"
+                  className="text-admin-sidebar-muted hover:bg-admin-sidebar-hover hover:text-admin-sidebar-foreground w-full rounded-sm px-3 py-2 text-left text-sm tracking-wide transition-colors"
                 />
               </div>
             </div>

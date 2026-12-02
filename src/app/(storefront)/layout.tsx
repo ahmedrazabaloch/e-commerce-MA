@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { BagDrawer } from "@/components/storefront/bag-drawer";
 import { MobileNav } from "@/components/storefront/mobile-nav";
 import { SearchDialog } from "@/components/storefront/search-dialog";
@@ -9,6 +10,12 @@ import { UtilityBar } from "@/components/storefront/utility-bar";
 import { WishlistDrawer } from "@/components/storefront/wishlist-drawer";
 import { auth } from "@/modules/identity/auth";
 import { resolveStorefrontAuthViewer } from "@/modules/storefront/auth-viewer";
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+} from "@/modules/storefront/seo/json-ld";
+import { JsonLdScript } from "@/modules/storefront/seo/json-ld-script";
+import { resolveTrustedCountryCode } from "@/modules/storefront/trusted-country";
 
 /** Session-aware chrome must not be statically cached across users. */
 export const dynamic = "force-dynamic";
@@ -20,10 +27,14 @@ export default async function StorefrontLayout({
 }>) {
   const session = await auth();
   const viewer = resolveStorefrontAuthViewer(session);
+  const requestHeaders = await headers();
+  const detectedCountryCode = resolveTrustedCountryCode(requestHeaders);
 
   return (
-    <StoreProvider>
-      <div className="flex min-h-screen flex-col bg-[#f7f3ec] text-stone-900">
+    <StoreProvider detectedCountryCode={detectedCountryCode}>
+      <JsonLdScript data={buildOrganizationJsonLd()} />
+      <JsonLdScript data={buildWebSiteJsonLd()} />
+      <div className="bg-background text-foreground flex min-h-screen flex-col">
         <UtilityBar viewer={viewer} />
         <SiteHeader />
         <main className="flex-1">{children}</main>

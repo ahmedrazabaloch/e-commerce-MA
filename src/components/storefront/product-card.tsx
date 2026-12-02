@@ -32,7 +32,10 @@ export function ProductCard({ product, className }: ProductCardProps) {
                 <source srcSet={image.srcAvif} type="image/avif" />
                 <img
                   src={image.srcWebp}
-                  alt={image.alt ?? product.name}
+                  alt={
+                    image.alt?.trim() ||
+                    [product.name, product.fabric].filter(Boolean).join(", ")
+                  }
                   className="h-full w-full object-cover"
                   loading="lazy"
                 />
@@ -54,7 +57,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           type="button"
           aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
           onClick={() => toggleWishlist(product.slug)}
-          className="absolute top-3 right-3 rounded-full bg-[#f7f3ec]/90 p-2 text-stone-800 shadow-sm backdrop-blur-sm"
+          className="bg-background/90 absolute top-3 right-3 rounded-full p-2 text-stone-800 shadow-sm backdrop-blur-sm"
         >
           <Heart
             className={cn("size-4", wished ? "fill-stone-800" : "fill-none")}

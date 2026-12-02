@@ -41,7 +41,14 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
 
   function onPrimaryAction() {
     if (product.pricing.kind === "quotation") {
-      window.location.href = `/custom-order?ref=${encodeURIComponent(product.slug)}`;
+      if (product.sizes.length > 0 && !size) {
+        return;
+      }
+      const params = new URLSearchParams({ product: product.slug });
+      if (size) {
+        params.set("size", size);
+      }
+      window.location.href = `/request-quote?${params.toString()}`;
       return;
     }
     if (product.availability === "sold_out") {
@@ -68,7 +75,10 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
                 <source srcSet={active.srcAvif} type="image/avif" />
                 <img
                   src={active.srcWebp}
-                  alt={active.alt ?? product.name}
+                  alt={
+                    active.alt?.trim() ||
+                    [product.name, product.fabric].filter(Boolean).join(", ")
+                  }
                   className="h-full w-full object-cover"
                 />
               </picture>
@@ -101,7 +111,10 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
                     <source srcSet={image.srcAvif} type="image/avif" />
                     <img
                       src={image.srcWebp}
-                      alt={image.alt ?? `${product.name} ${index + 1}`}
+                      alt={
+                        image.alt?.trim() ||
+                        `${[product.name, product.fabric].filter(Boolean).join(", ")} ${index + 1}`
+                      }
                       className="aspect-square w-full object-cover"
                     />
                   </picture>
@@ -158,7 +171,7 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
                     onClick={() => setSize(option)}
                     className={`min-w-12 border px-3 py-2 text-sm ${
                       size === option
-                        ? "border-stone-900 bg-stone-900 text-[#f7f3ec]"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-stone-300 text-stone-800"
                     }`}
                   >
@@ -174,7 +187,7 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
               type="button"
               onClick={onPrimaryAction}
               disabled={product.availability === "sold_out"}
-              className="bg-stone-900 px-6 py-3 text-xs tracking-[0.2em] text-[#f7f3ec] uppercase disabled:cursor-not-allowed disabled:bg-stone-400"
+              className="bg-primary text-primary-foreground px-6 py-3 text-xs tracking-[0.2em] uppercase disabled:cursor-not-allowed disabled:opacity-50"
             >
               {ctaLabel}
             </button>

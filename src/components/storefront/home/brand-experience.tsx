@@ -2,10 +2,10 @@ import Link from "next/link";
 
 export function BrandExperience() {
   return (
-    <section className="border-t border-stone-200 bg-[#efe8dc]">
+    <section className="bg-secondary border-t border-stone-200">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 md:grid-cols-2 md:items-center md:px-8 md:py-28">
-        <div className="order-2 min-h-[20rem] bg-[#2a2623] md:order-1">
-          <div className="flex h-full min-h-[20rem] items-end p-8 text-[#f4efe6]">
+        <div className="bg-primary order-2 min-h-[20rem] md:order-1">
+          <div className="text-primary-foreground flex h-full min-h-[20rem] items-end p-8">
             <p className="font-display text-3xl leading-tight md:text-4xl">
               Embroidery with intention.
               <br />

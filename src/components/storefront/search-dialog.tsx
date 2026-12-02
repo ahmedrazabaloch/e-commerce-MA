@@ -49,7 +49,7 @@ export function SearchDialog() {
         aria-label="Close search"
         onClick={() => setSearchOpen(false)}
       />
-      <div className="animate-in slide-in-from-top absolute inset-x-0 top-0 border-b border-stone-200 bg-[#f7f3ec] px-4 py-5 shadow-lg duration-300 md:px-8">
+      <div className="animate-in slide-in-from-top border-border bg-background absolute inset-x-0 top-0 border-b px-4 py-5 shadow-lg duration-300 md:px-8">
         <form
           onSubmit={onSubmit}
           className="mx-auto flex max-w-3xl items-center gap-3"

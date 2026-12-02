@@ -16,8 +16,8 @@ export function SiteHeader() {
   } = useStorefront();
 
   return (
-    <header className="border-b border-stone-200 bg-[#f7f3ec]">
-      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-5 md:px-8 md:py-7">
+    <header className="border-border bg-background border-b">
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-4 md:px-8 md:py-5">
         <div className="flex items-center gap-2 justify-self-start">
           <button
             type="button"
@@ -44,11 +44,11 @@ export function SiteHeader() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/logo.svg"
+            src="/brand/logo-lockup.png"
             alt="Mehmooda Aftab"
-            width={280}
-            height={52}
-            className="h-8 w-auto md:h-10"
+            width={1407}
+            height={1547}
+            className="h-14 w-auto md:h-16 lg:h-[4.5rem]"
           />
         </Link>
 
@@ -69,7 +69,7 @@ export function SiteHeader() {
           >
             <Heart className="size-5" />
             {wishlist.length > 0 ? (
-              <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-stone-900 text-[0.6rem] text-[#f7f3ec]">
+              <span className="bg-primary text-primary-foreground absolute top-1 right-1 flex size-4 items-center justify-center rounded-full text-[0.6rem]">
                 {wishlist.length}
               </span>
             ) : null}
@@ -85,7 +85,7 @@ export function SiteHeader() {
           >
             <ShoppingBag className="size-5" />
             {bag.length > 0 ? (
-              <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-stone-900 text-[0.6rem] text-[#f7f3ec]">
+              <span className="bg-primary text-primary-foreground absolute top-1 right-1 flex size-4 items-center justify-center rounded-full text-[0.6rem]">
                 {bag.length}
               </span>
             ) : null}
@@ -102,7 +102,7 @@ export function SiteHeader() {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="px-3 py-2 text-[0.72rem] tracking-[0.2em] text-stone-700 uppercase transition-colors hover:text-stone-950"
+                className="px-3 py-2 text-[0.72rem] font-semibold tracking-[0.2em] text-stone-800 uppercase transition-colors hover:text-stone-950"
               >
                 {item.label}
               </Link>

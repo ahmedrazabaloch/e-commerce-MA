@@ -31,10 +31,14 @@ export default async function AccountPage() {
         userId: session.user.id,
         typ: session.typ,
         kind: session.kind,
+        sid: session.sid,
       },
       UTILITY_LINKS.account,
     );
-    redirect(destination);
+    if (destination.outcome === "redirect") {
+      redirect(destination.path);
+    }
+    redirect("/");
   }
 
   const showAdminLink = session.kind === "STAFF" && session.typ === "session";

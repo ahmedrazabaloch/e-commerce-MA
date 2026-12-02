@@ -279,7 +279,7 @@ export function ProductImageManager({
                 <div className="space-y-2 p-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
                     {image.isPrimary ? (
-                      <span className="rounded-sm bg-stone-900 px-2 py-0.5 text-stone-50">
+                      <span className="bg-primary text-primary-foreground rounded-sm px-2 py-0.5">
                         Primary
                       </span>
                     ) : null}

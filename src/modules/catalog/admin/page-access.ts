@@ -5,6 +5,7 @@ import { authorizeCatalogAdmin } from "@/modules/catalog/admin/authorize-catalog
 import { sessionClaimsFromAuthSession } from "@/modules/catalog/admin/session-claims";
 import { auth } from "@/modules/identity/auth";
 import { MFA_PENDING_TYP } from "@/modules/identity/constants";
+import { buildStaffAccessDeniedLoginPath } from "@/modules/identity/auth-redirect";
 import {
   AuthorizationError,
   type SessionClaims,
@@ -46,7 +47,7 @@ export async function requireAdminCatalogPageAccess(
       error instanceof AuthorizationError ||
       error instanceof SessionControlError
     ) {
-      redirect(`/auth/login?callbackUrl=${encodeURIComponent(callbackPath)}`);
+      redirect(buildStaffAccessDeniedLoginPath());
     }
     throw error;
   }

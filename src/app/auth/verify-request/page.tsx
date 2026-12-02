@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function AuthVerifyRequestPage() {
   return (
-    <main className="min-h-screen bg-[#f4efe6] text-stone-900">
+    <main className="bg-background text-foreground min-h-screen">
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 px-6 py-16">
         <p className="text-sm tracking-[0.2em] text-stone-500 uppercase">
           Mehmooda Aftab

@@ -1,20 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { AuthNavLinks } from "@/components/storefront/auth-nav-links";
+import { useMemo } from "react";
+import { AccountMenu } from "@/components/storefront/account-menu";
 import { useStorefront } from "@/components/storefront/store-provider";
 import type { StorefrontAuthViewer } from "@/modules/storefront/auth-viewer";
-import {
-  CURRENCIES,
-  DELIVERY_COUNTRIES,
-  UTILITY_LINKS,
-} from "@/modules/storefront/navigation";
+import { listCountryOptions } from "@/modules/storefront/countries";
+import { CURRENCIES } from "@/modules/storefront/navigation";
 
 export function UtilityBar({ viewer }: { viewer: StorefrontAuthViewer }) {
   const { prefs, setCountry, setCurrency } = useStorefront();
+  const countries = useMemo(() => listCountryOptions(), []);
 
   return (
-    <div className="border-b border-stone-200 bg-[#f7f3ec] text-[0.68rem] tracking-[0.14em] text-stone-600 uppercase">
+    <div className="border-border bg-background text-muted-foreground border-b text-[0.68rem] tracking-[0.14em] uppercase">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 md:px-8">
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2">
@@ -25,7 +23,7 @@ export function UtilityBar({ viewer }: { viewer: StorefrontAuthViewer }) {
               onChange={(event) => setCountry(event.target.value)}
               aria-label="Delivery country"
             >
-              {DELIVERY_COUNTRIES.map((country) => (
+              {countries.map((country) => (
                 <option key={country.code} value={country.code}>
                   {country.label}
                 </option>
@@ -48,24 +46,10 @@ export function UtilityBar({ viewer }: { viewer: StorefrontAuthViewer }) {
             </select>
           </label>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <Link
-            href={UTILITY_LINKS.bookAppointment}
-            className="hover:text-stone-900"
-          >
-            Book appointment
-          </Link>
-          <Link
-            href={UTILITY_LINKS.trackOrder}
-            className="hover:text-stone-900"
-          >
-            Track order
-          </Link>
-          <AuthNavLinks
-            viewer={viewer}
-            linkClassName="hover:text-stone-900 uppercase tracking-[0.14em] text-[0.68rem]"
-          />
-        </div>
+        <AccountMenu
+          viewer={viewer}
+          triggerClassName="inline-flex items-center gap-1 text-[0.68rem] tracking-[0.14em] uppercase hover:text-stone-900"
+        />
       </div>
     </div>
   );

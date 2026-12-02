@@ -17,7 +17,7 @@ export default function WishlistPage() {
       description="Wishlist items are stored locally on this device until account syncing is introduced."
     >
       {wishlist.length === 0 ? (
-        <div className="border border-stone-200 bg-[#f3eee5] p-8">
+        <div className="bg-card border border-stone-200 p-8">
           <p className="text-sm text-stone-600">Your wishlist is empty.</p>
           <Link
             href="/collections/luxury-pret"
@@ -27,7 +27,7 @@ export default function WishlistPage() {
           </Link>
         </div>
       ) : (
-        <ul className="divide-y divide-stone-200 border border-stone-200 bg-[#f3eee5]">
+        <ul className="bg-card divide-y divide-stone-200 border border-stone-200">
           {wishlist.map((slug) => (
             <WishlistItemRow
               key={slug}

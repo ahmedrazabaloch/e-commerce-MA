@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MFA_PENDING_TYP } from "@/modules/identity/constants";
+import { requireStaffPermission } from "@/modules/identity/rbac/authorize";
 import {
   resolvePostLoginDestination,
   sanitizeCallbackUrl,
@@ -7,11 +8,29 @@ import {
 import { resolveStorefrontAuthViewer } from "@/modules/storefront/auth-viewer";
 import { UTILITY_LINKS } from "@/modules/storefront/navigation";
 
+vi.mock("@/modules/identity/rbac/authorize", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/modules/identity/rbac/authorize")
+  >("@/modules/identity/rbac/authorize");
+  return {
+    ...actual,
+    requireStaffPermission: vi.fn(),
+  };
+});
+
 /**
  * Behavioral contracts for session-aware storefront chrome and login gate.
  * UI components consume resolveStorefrontAuthViewer; destinations use existing resolver.
  */
 describe("storefront auth chrome contracts", () => {
+  beforeEach(() => {
+    vi.mocked(requireStaffPermission).mockReset();
+    vi.mocked(requireStaffPermission).mockResolvedValue({
+      userId: "s2",
+      sessionControlId: "sid-1",
+    });
+  });
+
   it("anonymous chrome targets login and signup entry points", () => {
     const viewer = resolveStorefrontAuthViewer(null);
     expect(viewer.authenticated).toBe(false);
@@ -27,7 +46,11 @@ describe("storefront auth chrome contracts", () => {
       typ: "session",
       kind: "CUSTOMER",
     });
-    expect(viewer).toEqual({ authenticated: true, showAdminLink: false });
+    expect(viewer).toEqual({
+      authenticated: true,
+      showAdminLink: false,
+      displayName: null,
+    });
   });
 
   it("authenticated customer opening login resolves to a safe customer destination", async () => {
@@ -38,7 +61,7 @@ describe("storefront auth chrome contracts", () => {
         { userId: "c1", typ: "session", kind: "CUSTOMER" },
         "/auth/login",
       ),
-    ).resolves.toBe("/");
+    ).resolves.toEqual({ outcome: "redirect", path: "/" });
 
     expect(sanitizeCallbackUrl("/auth/login")).toBe("/");
     await expect(
@@ -47,7 +70,7 @@ describe("storefront auth chrome contracts", () => {
         { userId: "c1", typ: "session", kind: "CUSTOMER" },
         "/account",
       ),
-    ).resolves.toBe("/account");
+    ).resolves.toEqual({ outcome: "redirect", path: "/account" });
   });
 
   it("customer account destination never elevates to admin", async () => {
@@ -58,7 +81,7 @@ describe("storefront auth chrome contracts", () => {
         { userId: "c1", typ: "session", kind: "CUSTOMER" },
         "/admin",
       ),
-    ).resolves.toBe("/");
+    ).resolves.toEqual({ outcome: "redirect", path: "/" });
   });
 
   it("staff with pending MFA is routed to MFA and not shown Admin chrome", async () => {
@@ -80,10 +103,13 @@ describe("storefront auth chrome contracts", () => {
         { userId: "s1", typ: MFA_PENDING_TYP },
         "/account",
       ),
-    ).resolves.toBe("/auth/mfa/enroll?callbackUrl=%2Faccount");
+    ).resolves.toEqual({
+      outcome: "redirect",
+      path: "/auth/mfa/enroll?callbackUrl=%2Faccount",
+    });
   });
 
-  it("fully authenticated staff can prefer admin destination", async () => {
+  it("fully authenticated staff can prefer admin destination when authorized", async () => {
     const viewer = resolveStorefrontAuthViewer({
       user: { id: "s2", email: "s@example.com" },
       expires: "2099-01-01T00:00:00.000Z",
@@ -96,10 +122,15 @@ describe("storefront auth chrome contracts", () => {
     await expect(
       resolvePostLoginDestination(
         prisma as never,
-        { userId: "s2", typ: "session", kind: "STAFF" },
+        {
+          userId: "s2",
+          typ: "session",
+          kind: "STAFF",
+          sid: "sid-1",
+        },
         "/admin",
       ),
-    ).resolves.toBe("/admin");
+    ).resolves.toEqual({ outcome: "redirect", path: "/admin" });
   });
 });
 

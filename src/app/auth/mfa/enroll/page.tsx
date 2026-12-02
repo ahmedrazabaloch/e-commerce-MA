@@ -55,7 +55,7 @@ export default async function AuthMfaEnrollPage({
   } catch (error: unknown) {
     if (error instanceof StaffMfaError) {
       return (
-        <main className="min-h-screen bg-[#f4efe6] text-stone-900">
+        <main className="bg-background text-foreground min-h-screen">
           <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
             <p className="text-sm tracking-[0.2em] text-stone-500 uppercase">
               Mehmooda Aftab
@@ -72,7 +72,7 @@ export default async function AuthMfaEnrollPage({
   }
 
   return (
-    <main className="min-h-screen bg-[#f4efe6] text-stone-900">
+    <main className="bg-background text-foreground min-h-screen">
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-8 px-6 py-16">
         <div className="space-y-2">
           <p className="text-sm tracking-[0.2em] text-stone-500 uppercase">

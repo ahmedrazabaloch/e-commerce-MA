@@ -57,15 +57,18 @@ describe("seedRolesAndPermissions (isolated PostgreSQL)", () => {
     expect(afterSecond).toEqual(afterFirst);
   });
 
-  it("grants SUPER_ADMIN exactly the seven approved catalog permissions", async () => {
+  it("grants SUPER_ADMIN exactly the approved catalog permissions", async () => {
     const result = await seedRolesAndPermissions(prisma);
 
-    expect(APPROVED_PERMISSION_KEYS).toHaveLength(7);
+    expect(APPROVED_PERMISSION_KEYS).toHaveLength(10);
     expect(PERMISSION_CATALOG.map((item) => item.key)).toEqual([
       "admin.access",
       "admin.users.read",
       "admin.users.manage",
       "admin.catalog.manage",
+      "admin.homepage.manage",
+      "admin.appointments.manage",
+      "admin.quotations.manage",
       "admin.orders.read",
       "admin.orders.manage",
       "admin.audit.read",
@@ -164,6 +167,135 @@ describe("seedRolesAndPermissions (isolated PostgreSQL)", () => {
     expect(customerGrants).toBe(0);
   });
 
+  it("grants admin.homepage.manage to SUPER_ADMIN only and never escalates STAFF", async () => {
+    await seedRolesAndPermissions(prisma);
+
+    const homepageManage = await prisma.permission.findUniqueOrThrow({
+      where: { key: "admin.homepage.manage" },
+    });
+
+    const superAdminLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: homepageManage.id,
+        role: { name: "SUPER_ADMIN" },
+      },
+    });
+    const staffLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: homepageManage.id,
+        role: { name: "STAFF" },
+      },
+    });
+
+    expect(superAdminLink).not.toBeNull();
+    expect(staffLink).toBeNull();
+
+    await seedRolesAndPermissions(prisma);
+
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: homepageManage.id,
+          role: { name: "SUPER_ADMIN" },
+        },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: homepageManage.id,
+          role: { name: "STAFF" },
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it("grants admin.appointments.manage to SUPER_ADMIN only and never escalates STAFF", async () => {
+    await seedRolesAndPermissions(prisma);
+
+    const appointmentsManage = await prisma.permission.findUniqueOrThrow({
+      where: { key: "admin.appointments.manage" },
+    });
+
+    const superAdminLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: appointmentsManage.id,
+        role: { name: "SUPER_ADMIN" },
+      },
+    });
+    const staffLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: appointmentsManage.id,
+        role: { name: "STAFF" },
+      },
+    });
+
+    expect(superAdminLink).not.toBeNull();
+    expect(staffLink).toBeNull();
+
+    await seedRolesAndPermissions(prisma);
+
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: appointmentsManage.id,
+          role: { name: "SUPER_ADMIN" },
+        },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: appointmentsManage.id,
+          role: { name: "STAFF" },
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it("grants admin.quotations.manage to SUPER_ADMIN only and never escalates STAFF", async () => {
+    await seedRolesAndPermissions(prisma);
+
+    const quotationsManage = await prisma.permission.findUniqueOrThrow({
+      where: { key: "admin.quotations.manage" },
+    });
+
+    const superAdminLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: quotationsManage.id,
+        role: { name: "SUPER_ADMIN" },
+      },
+    });
+    const staffLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: quotationsManage.id,
+        role: { name: "STAFF" },
+      },
+    });
+
+    expect(superAdminLink).not.toBeNull();
+    expect(staffLink).toBeNull();
+
+    await seedRolesAndPermissions(prisma);
+
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: quotationsManage.id,
+          role: { name: "SUPER_ADMIN" },
+        },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: quotationsManage.id,
+          role: { name: "STAFF" },
+        },
+      }),
+    ).toBe(0);
+  });
+
   it("preserves manually assigned STAFF and CUSTOMER permissions", async () => {
     await seedRolesAndPermissions(prisma);
 
@@ -229,7 +361,9 @@ describe("seedRolesAndPermissions (isolated PostgreSQL)", () => {
 
     await seedRolesAndPermissions(prisma);
     expect(await prisma.role.count()).toBe(3);
-    expect(await prisma.permission.count()).toBe(7);
+    expect(await prisma.permission.count()).toBe(
+      APPROVED_PERMISSION_KEYS.length,
+    );
 
     await expect(
       seedRolesAndPermissions(prisma, { injectFailureAfter: "grants" }),
@@ -237,11 +371,13 @@ describe("seedRolesAndPermissions (isolated PostgreSQL)", () => {
 
     // Prior successful commit remains; failed reconciliation attempt rolled back.
     expect(await prisma.role.count()).toBe(3);
-    expect(await prisma.permission.count()).toBe(7);
+    expect(await prisma.permission.count()).toBe(
+      APPROVED_PERMISSION_KEYS.length,
+    );
     expect(
       await prisma.rolePermission.count({
         where: { role: { name: "SUPER_ADMIN" } },
       }),
-    ).toBe(7);
+    ).toBe(APPROVED_PERMISSION_KEYS.length);
   });
 });

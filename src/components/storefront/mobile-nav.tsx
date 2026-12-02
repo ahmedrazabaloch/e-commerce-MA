@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { X } from "lucide-react";
-import { AuthNavLinks } from "@/components/storefront/auth-nav-links";
+import { AccountMenu } from "@/components/storefront/account-menu";
 import { useStorefront } from "@/components/storefront/store-provider";
 import type { StorefrontAuthViewer } from "@/modules/storefront/auth-viewer";
-import { MAIN_NAV, UTILITY_LINKS } from "@/modules/storefront/navigation";
+import { MAIN_NAV } from "@/modules/storefront/navigation";
 
 export function MobileNav({ viewer }: { viewer: StorefrontAuthViewer }) {
   const { mobileNavOpen, setMobileNavOpen } = useStorefront();
@@ -22,7 +22,7 @@ export function MobileNav({ viewer }: { viewer: StorefrontAuthViewer }) {
         aria-label="Close menu overlay"
         onClick={() => setMobileNavOpen(false)}
       />
-      <aside className="animate-in slide-in-from-left absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col bg-[#f7f3ec] shadow-xl duration-300">
+      <aside className="animate-in slide-in-from-left bg-background absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col shadow-xl duration-300">
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
           <p className="text-[0.7rem] tracking-[0.28em] text-stone-500 uppercase">
             Menu
@@ -42,7 +42,7 @@ export function MobileNav({ viewer }: { viewer: StorefrontAuthViewer }) {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="font-display block py-3 text-2xl text-stone-900"
+                  className="font-display block py-3 text-2xl font-semibold text-stone-900"
                   onClick={() => setMobileNavOpen(false)}
                 >
                   {item.label}
@@ -51,24 +51,11 @@ export function MobileNav({ viewer }: { viewer: StorefrontAuthViewer }) {
             ))}
           </ul>
           <div className="mt-8 space-y-3 border-t border-stone-200 pt-6 text-sm text-stone-600">
-            <Link
-              href={UTILITY_LINKS.bookAppointment}
-              onClick={() => setMobileNavOpen(false)}
-              className="block"
-            >
-              Book appointment
-            </Link>
-            <Link
-              href={UTILITY_LINKS.trackOrder}
-              onClick={() => setMobileNavOpen(false)}
-              className="block"
-            >
-              Track order
-            </Link>
-            <AuthNavLinks
+            <AccountMenu
               viewer={viewer}
-              layout="stack"
-              linkClassName="block hover:text-stone-900"
+              triggerClassName="inline-flex items-center gap-1 text-sm tracking-[0.14em] text-stone-800 uppercase"
+              menuClassName="border-border bg-background relative z-10 mt-3 w-full border py-2"
+              linkClassName="hover:bg-secondary block w-full px-4 py-2.5 text-left text-sm tracking-[0.08em] text-stone-700"
               onNavigate={() => setMobileNavOpen(false)}
             />
           </div>

@@ -7,6 +7,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 export async function resetCatalogIntegrationFixtures(
   prisma: PrismaClient,
 ): Promise<void> {
+  await prisma.quotationInquiry.deleteMany();
   await prisma.productImage.deleteMany();
   await prisma.productRelation.deleteMany();
   await prisma.product.deleteMany();

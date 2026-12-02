@@ -3,6 +3,7 @@ import { getPrismaClient } from "@/lib/db";
 import { auth } from "@/modules/identity/auth";
 import {
   buildLoginPath,
+  buildStaffAccessDeniedLoginPath,
   resolvePostLoginDestination,
 } from "@/modules/identity/auth-redirect";
 
@@ -10,7 +11,8 @@ type SearchParams = Promise<{ callbackUrl?: string }>;
 
 /**
  * Server-verified post-authentication router.
- * Customers → storefront; staff MFA-pending → enroll/verify; staff → /admin.
+ * Customers → storefront; staff MFA-pending → enroll/verify;
+ * staff → /admin only after live admin.access authorization.
  */
 export default async function AuthContinuePage({
   searchParams,
@@ -31,9 +33,14 @@ export default async function AuthContinuePage({
       userId: session.user.id,
       typ: session.typ,
       kind: session.kind,
+      sid: session.sid,
     },
     params.callbackUrl,
   );
 
-  redirect(destination);
+  if (destination.outcome === "staff_access_denied") {
+    redirect(buildStaffAccessDeniedLoginPath());
+  }
+
+  redirect(destination.path);
 }

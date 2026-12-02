@@ -21,6 +21,20 @@ export const PERMISSION_CATALOG = [
     description: "Manage catalog products and collections.",
   },
   {
+    key: "admin.homepage.manage",
+    description: "Manage homepage hero slides and related homepage content.",
+  },
+  {
+    key: "admin.appointments.manage",
+    description:
+      "Review and manage atelier appointment requests (confirm, reject, cancel).",
+  },
+  {
+    key: "admin.quotations.manage",
+    description:
+      "Review and manage product quotation inquiries (respond, accept, reject).",
+  },
+  {
     key: "admin.orders.read",
     description: "View customer orders.",
   },

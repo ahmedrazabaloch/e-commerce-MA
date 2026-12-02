@@ -62,4 +62,14 @@ describe("parseEnv", () => {
     expect(env.SEED_TEST_DATABASE_URL).toContain("_seed_test");
     expect(env.INTEGRATION_TEST_DATABASE_URL).toContain("_identity_test");
   });
+
+  it("accepts optional appointment notification recipient", () => {
+    const env = parseEnv({
+      APPOINTMENT_NOTIFY_EMAIL: "appointments@example.com",
+      EMAIL_FROM: "Mehmooda Aftab <noreply@example.com>",
+    });
+
+    expect(env.APPOINTMENT_NOTIFY_EMAIL).toBe("appointments@example.com");
+    expect(env.EMAIL_FROM).toBe("Mehmooda Aftab <noreply@example.com>");
+  });
 });

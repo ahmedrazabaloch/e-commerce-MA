@@ -79,7 +79,7 @@ export default async function AdminProductsPage({
         actions={
           <Link
             href="/admin/products/new"
-            className="inline-flex rounded-sm bg-stone-900 px-3.5 py-2 text-sm text-stone-50 hover:bg-stone-800"
+            className="bg-primary text-primary-foreground inline-flex rounded-sm px-3.5 py-2 text-sm hover:opacity-90"
           >
             New product
           </Link>
@@ -115,7 +115,7 @@ export default async function AdminProductsPage({
           </select>
           <button
             type="submit"
-            className="rounded-sm bg-stone-900 px-3.5 py-2 text-sm text-stone-50 hover:bg-stone-800"
+            className="bg-primary text-primary-foreground rounded-sm px-3.5 py-2 text-sm hover:opacity-90"
           >
             Apply
           </button>
@@ -124,7 +124,7 @@ export default async function AdminProductsPage({
 
       <AdminPanel className="overflow-x-auto p-0 sm:p-0">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-stone-300/80 bg-stone-100/70 text-xs tracking-[0.12em] text-stone-500 uppercase">
+          <thead className="border-border bg-secondary text-muted-foreground border-b text-xs tracking-[0.12em] uppercase">
             <tr>
               <th className="px-4 py-3 font-medium">Product</th>
               <th className="px-4 py-3 font-medium">Status</th>

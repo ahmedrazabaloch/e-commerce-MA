@@ -14,7 +14,7 @@ export default function BagPage() {
       description="Items saved here stay on this device. Checkout and payment are not available yet."
     >
       {bag.length === 0 ? (
-        <div className="border border-stone-200 bg-[#f3eee5] p-8">
+        <div className="bg-card border border-stone-200 p-8">
           <p className="text-sm text-stone-600">Your bag is empty.</p>
           <Link
             href="/collections/new-arrivals"
@@ -24,7 +24,7 @@ export default function BagPage() {
           </Link>
         </div>
       ) : (
-        <ul className="divide-y divide-stone-200 border border-stone-200 bg-[#f3eee5]">
+        <ul className="bg-card divide-y divide-stone-200 border border-stone-200">
           {bag.map((item) => (
             <li
               key={`${item.slug}-${item.size ?? "default"}`}

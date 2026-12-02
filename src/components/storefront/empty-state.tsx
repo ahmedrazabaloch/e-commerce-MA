@@ -18,21 +18,21 @@ export function EmptyState({
   secondaryLabel,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-start gap-4 border border-stone-200 bg-[#f7f3ec] px-6 py-10 md:px-10">
-      <p className="text-[0.7rem] tracking-[0.28em] text-stone-500 uppercase">
+    <div className="border-border bg-background flex flex-col items-start gap-4 border px-6 py-10 md:px-10">
+      <p className="text-muted-foreground text-[0.7rem] tracking-[0.28em] uppercase">
         Coming soon
       </p>
-      <h2 className="font-display text-3xl text-stone-900 md:text-4xl">
+      <h2 className="font-display text-foreground text-3xl md:text-4xl">
         {title}
       </h2>
-      <p className="max-w-xl text-sm leading-relaxed text-stone-600">
+      <p className="text-muted-foreground max-w-xl text-sm leading-relaxed">
         {description}
       </p>
       <div className="flex flex-wrap gap-3 pt-2">
         {primaryHref && primaryLabel ? (
           <Link
             href={primaryHref}
-            className="bg-stone-900 px-5 py-2.5 text-xs tracking-[0.18em] text-[#f7f3ec] uppercase"
+            className="bg-primary text-primary-foreground px-5 py-2.5 text-xs tracking-[0.18em] uppercase"
           >
             {primaryLabel}
           </Link>
@@ -40,7 +40,7 @@ export function EmptyState({
         {secondaryHref && secondaryLabel ? (
           <Link
             href={secondaryHref}
-            className="border border-stone-300 px-5 py-2.5 text-xs tracking-[0.18em] text-stone-800 uppercase"
+            className="border-border text-foreground border px-5 py-2.5 text-xs tracking-[0.18em] uppercase"
           >
             {secondaryLabel}
           </Link>

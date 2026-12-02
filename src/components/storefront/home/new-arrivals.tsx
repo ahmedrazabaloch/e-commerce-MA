@@ -14,7 +14,7 @@ export function NewArrivalsSection({
   demoPreview,
 }: NewArrivalsSectionProps) {
   return (
-    <section className="border-y border-stone-200 bg-[#f3eee5]">
+    <section className="bg-card border-y border-stone-200">
       <div className="mx-auto max-w-7xl px-4 py-20 md:px-8 md:py-28">
         <div className="mb-10 flex flex-col gap-3 md:mb-12 md:flex-row md:items-end md:justify-between">
           <div>

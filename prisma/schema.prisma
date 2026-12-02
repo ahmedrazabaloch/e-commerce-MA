@@ -54,6 +54,17 @@ enum AuditEventType {
   CATALOG_PRODUCT_IMAGE_CHANGED
   CATALOG_CATEGORY_CHANGED
   CATALOG_FABRIC_CHANGED
+  HOMEPAGE_HERO_SLIDE_CHANGED
+  HOMEPAGE_HERO_SLIDE_PUBLISHED
+  HOMEPAGE_HERO_SLIDE_UNPUBLISHED
+  APPOINTMENT_REQUEST_CREATED
+  APPOINTMENT_REQUEST_CONFIRMED
+  APPOINTMENT_REQUEST_REJECTED
+  APPOINTMENT_REQUEST_CANCELLED
+  QUOTATION_INQUIRY_CREATED
+  QUOTATION_INQUIRY_RESPONDED
+  QUOTATION_INQUIRY_ACCEPTED
+  QUOTATION_INQUIRY_REJECTED
 }
 
 enum ProductStatus {
@@ -72,6 +83,52 @@ enum ProductPricingKind {
 enum ProductAvailability {
   AVAILABLE
   MADE_TO_ORDER
+}
+
+/// Homepage hero slide lifecycle (CMS). Independent of product catalog status.
+enum HomepageHeroSlideStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Public appointment request lifecycle (not an automatic booking confirmation).
+enum AppointmentRequestStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+/// Visit purposes aligned with the storefront book-appointment form (Phase 6A).
+enum AppointmentVisitPurpose {
+  BRIDAL
+  FITTING
+  CUSTOM
+  GENERAL
+}
+
+/// Outbound appointment email delivery state (persist-first; failures never delete the request).
+enum AppointmentEmailDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// Product quotation inquiry lifecycle (not an order or payment).
+enum QuotationInquiryStatus {
+  PENDING
+  RESPONDED
+  ACCEPTED
+  REJECTED
+}
+
+/// Outbound quotation email delivery state (persist-first; failures never delete the inquiry).
+enum QuotationEmailDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
 }
 
 model User {
@@ -413,9 +470,10 @@ model Product {
   fabricCode     FabricCode?         @relation(fields: [fabricCodeId], references: [id], onDelete: Restrict)
   createdBy      User?               @relation("ProductCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
   updatedBy      User?               @relation("ProductUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
-  images         ProductImage[]
-  relationsFrom  ProductRelation[]   @relation("ProductRelations")
-  relationsTo    ProductRelation[]   @relation("RelatedProducts")
+  images              ProductImage[]
+  relationsFrom       ProductRelation[]   @relation("ProductRelations")
+  relationsTo         ProductRelation[]   @relation("RelatedProducts")
+  quotationInquiries  QuotationInquiry[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -463,4 +521,117 @@ model ProductImage {
 
   @@index([productId, sortOrder])
   @@index([productId, isPrimary])
+}
+
+/// Homepage hero carousel slide. Paths are internal MEDIA_ROOT locators — never public URLs.
+model HomepageHeroSlide {
+  id        String                   @id @default(cuid())
+  /// Stable import key (e.g. slide-01). Unique when set; used for idempotent demo migration.
+  legacyKey String?                  @unique
+  sortOrder Int                      @default(0)
+  alt       String?
+  desktopObjectPosition String       @default("50% 50%")
+  mobileObjectPosition  String       @default("50% 50%")
+  status    HomepageHeroSlideStatus  @default(DRAFT)
+  /// Soft-hide independently of PUBLISHED. Public serve requires PUBLISHED + isEnabled.
+  isEnabled Boolean                  @default(true)
+
+  desktopOriginalPath  String?
+  desktopOriginalMime  String?
+  desktopOriginalBytes Int?
+  desktopWidth         Int?
+  desktopHeight        Int?
+  desktopChecksum      String?
+  desktopWebpPath      String?
+  desktopAvifPath      String?
+
+  mobileOriginalPath  String?
+  mobileOriginalMime  String?
+  mobileOriginalBytes Int?
+  mobileWidth         Int?
+  mobileHeight        Int?
+  mobileChecksum      String?
+  mobileWebpPath      String?
+  mobileAvifPath      String?
+
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, isEnabled, sortOrder])
+  @@index([sortOrder])
+}
+
+/// Customer atelier appointment REQUEST (PENDING until staff confirms in Phase 6B).
+model AppointmentRequest {
+  id                 String                      @id @default(cuid())
+  /// Client-generated key to make double-submit idempotent (unique when set).
+  idempotencyKey     String                      @unique
+  customerName       String
+  email              String
+  phone              String
+  /// Calendar date only (stored as UTC midnight for the chosen day).
+  preferredDate      DateTime                    @db.Date
+  preferredTimeRange String
+  purpose            AppointmentVisitPurpose
+  message            String?
+  status             AppointmentRequestStatus    @default(PENDING)
+  adminNote          String?
+  reviewedAt         DateTime?
+  reviewedByUserId   String?
+
+  customerAckEmailStatus        AppointmentEmailDeliveryStatus @default(PENDING)
+  businessNotifyEmailStatus     AppointmentEmailDeliveryStatus @default(PENDING)
+  /// Latest confirm/reject/cancel customer notification delivery (Phase 6B).
+  statusNotifyEmailStatus       AppointmentEmailDeliveryStatus @default(PENDING)
+  /// Safe machine code only (e.g. smtp_delivery_failed) — never raw SMTP or message bodies.
+  customerAckEmailErrorCode     String?
+  businessNotifyEmailErrorCode  String?
+  statusNotifyEmailErrorCode    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@index([preferredDate])
+}
+
+/// Customer quotation inquiry for a published QUOTATION product (not a purchase).
+model QuotationInquiry {
+  id               String                 @id @default(cuid())
+  idempotencyKey   String                 @unique
+  productId        String
+  productSlug      String
+  productName      String
+  fabricCode       String?
+  fabricName       String?
+  selectedSize     String?
+  customerName     String
+  email            String
+  phone            String
+  message          String?
+  status           QuotationInquiryStatus @default(PENDING)
+  /// Internal staff note (optional).
+  adminNote        String?
+  /// Customer-visible response text when staff responds.
+  adminResponse    String?
+  reviewedAt       DateTime?
+  reviewedByUserId String?
+
+  customerAckEmailStatus       QuotationEmailDeliveryStatus @default(PENDING)
+  businessNotifyEmailStatus    QuotationEmailDeliveryStatus @default(PENDING)
+  statusNotifyEmailStatus      QuotationEmailDeliveryStatus @default(PENDING)
+  customerAckEmailErrorCode    String?
+  businessNotifyEmailErrorCode String?
+  statusNotifyEmailErrorCode   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@index([productId, createdAt])
 }

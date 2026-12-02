@@ -1,8 +1,17 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { MFA_PENDING_TYP } from "@/modules/identity/constants";
+import {
+  AuthorizationError,
+  requireStaffPermission,
+  type SessionClaims,
+} from "@/modules/identity/rbac/authorize";
+import { SessionControlError } from "@/modules/identity/session/session-control";
 
 export const DEFAULT_CUSTOMER_PATH = "/";
 export const DEFAULT_STAFF_PATH = "/admin";
+
+/** Safe Auth.js / login error code — never includes secrets or PII. */
+export const STAFF_ACCESS_DENIED_ERROR = "staff_access_denied";
 
 /**
  * Accepts only same-origin relative paths. Rejects open redirects and
@@ -73,17 +82,52 @@ export type PostLoginSession = {
   typ?: typeof MFA_PENDING_TYP | "session";
   kind?: "CUSTOMER" | "STAFF";
   userId: string;
+  /** Auth session-control id from the server session — required for Admin authz. */
+  sid?: string | null;
 };
+
+export type PostLoginDestinationResult =
+  { outcome: "redirect"; path: string } | { outcome: "staff_access_denied" };
+
+function toSessionClaims(session: PostLoginSession): SessionClaims {
+  return {
+    sub: session.userId,
+    sid: session.sid,
+    typ: session.typ,
+  };
+}
+
+/**
+ * Live Admin shell authorization — JWT STAFF claims alone are never enough.
+ */
+export async function verifyStaffAdminShellAccess(
+  prisma: PrismaClient,
+  claims: SessionClaims,
+): Promise<boolean> {
+  try {
+    await requireStaffPermission(prisma, claims, "admin.access");
+    return true;
+  } catch (error: unknown) {
+    if (
+      error instanceof AuthorizationError ||
+      error instanceof SessionControlError
+    ) {
+      return false;
+    }
+    throw error;
+  }
+}
 
 /**
  * Server-verified post-login destination. Roles/permissions are never taken
  * from the client. callbackUrl is only a safe relative path preference.
+ * Admin destinations require live admin.access (session control + MFA + RBAC).
  */
 export async function resolvePostLoginDestination(
   prisma: PrismaClient,
   session: PostLoginSession,
   rawCallbackUrl?: string | null,
-): Promise<string> {
+): Promise<PostLoginDestinationResult> {
   if (session.typ === MFA_PENDING_TYP) {
     const mfa = await prisma.staffMfa.findUnique({
       where: { userId: session.userId },
@@ -95,22 +139,54 @@ export async function resolvePostLoginDestination(
       rawCallbackUrl,
       DEFAULT_STAFF_PATH,
     );
-    return withCallbackQuery(mfaPath, callbackForStaff);
+    return {
+      outcome: "redirect",
+      path: withCallbackQuery(mfaPath, callbackForStaff),
+    };
   }
 
   if (session.kind === "STAFF" && session.typ === "session") {
     const preferred = sanitizeCallbackUrl(rawCallbackUrl, DEFAULT_STAFF_PATH);
-    if (preferred === DEFAULT_STAFF_PATH || preferred.startsWith("/admin")) {
-      return preferred;
+    const adminTarget =
+      preferred === DEFAULT_STAFF_PATH || preferred.startsWith("/admin")
+        ? preferred
+        : DEFAULT_STAFF_PATH;
+
+    const allowed = await verifyStaffAdminShellAccess(
+      prisma,
+      toSessionClaims(session),
+    );
+    if (!allowed) {
+      return { outcome: "staff_access_denied" };
     }
-    return DEFAULT_STAFF_PATH;
+    return { outcome: "redirect", path: adminTarget };
   }
 
   const preferred = sanitizeCallbackUrl(rawCallbackUrl, DEFAULT_CUSTOMER_PATH);
   if (preferred.startsWith("/admin") || preferred.startsWith("/auth/mfa")) {
-    return DEFAULT_CUSTOMER_PATH;
+    return { outcome: "redirect", path: DEFAULT_CUSTOMER_PATH };
   }
-  return preferred;
+  return { outcome: "redirect", path: preferred };
+}
+
+/**
+ * Convenience for callers that only handle redirects (throws never).
+ * Maps access-denied to the non-looping login recovery URL.
+ */
+export async function resolvePostLoginRedirectPath(
+  prisma: PrismaClient,
+  session: PostLoginSession,
+  rawCallbackUrl?: string | null,
+): Promise<string> {
+  const result = await resolvePostLoginDestination(
+    prisma,
+    session,
+    rawCallbackUrl,
+  );
+  if (result.outcome === "staff_access_denied") {
+    return `/auth/login?error=${STAFF_ACCESS_DENIED_ERROR}`;
+  }
+  return result.path;
 }
 
 export function buildAuthContinuePath(rawCallbackUrl?: string | null): string {
@@ -127,4 +203,9 @@ export function buildLoginPath(rawCallbackUrl?: string | null): string {
     return "/auth/login";
   }
   return withCallbackQuery("/auth/login", safe);
+}
+
+/** Login URL used when Admin shell authz fails for an existing session. */
+export function buildStaffAccessDeniedLoginPath(): string {
+  return `/auth/login?error=${STAFF_ACCESS_DENIED_ERROR}`;
 }

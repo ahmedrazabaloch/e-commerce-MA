@@ -7,6 +7,12 @@ import {
   STOREFRONT_CATEGORIES,
 } from "@/modules/storefront/catalog/categories";
 import { getPublishedProducts } from "@/modules/storefront/catalog/products";
+import { buildBreadcrumbJsonLd } from "@/modules/storefront/seo/json-ld";
+import { JsonLdScript } from "@/modules/storefront/seo/json-ld-script";
+import {
+  NOINDEX_NOFOLLOW,
+  buildPageMetadata,
+} from "@/modules/storefront/seo/metadata";
 
 /** Always read live published catalog — never serve stale draft/archive state. */
 export const dynamic = "force-dynamic";
@@ -21,13 +27,16 @@ export async function generateMetadata({
   const { slug } = await params;
   const category = getCategoryBySlug(slug);
   if (!category) {
-    return { title: "Collection", robots: { index: false, follow: false } };
+    return {
+      title: "Collection",
+      robots: NOINDEX_NOFOLLOW,
+    };
   }
-  return {
+  return buildPageMetadata({
     title: category.name,
     description: category.tagline,
-    alternates: { canonical: category.href },
-  };
+    pathname: category.href,
+  });
 }
 
 export default async function CollectionPage({ params }: PageProps) {
@@ -41,6 +50,12 @@ export default async function CollectionPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-8 md:py-16">
+      <JsonLdScript
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: category.name, path: category.href },
+        ])}
+      />
       <div className="mb-10 max-w-2xl space-y-3">
         <p className="text-[0.7rem] tracking-[0.28em] text-stone-500 uppercase">
           Collection
@@ -63,8 +78,8 @@ export default async function CollectionPage({ params }: PageProps) {
             href={item.href}
             className={`shrink-0 border px-4 py-2 text-[0.68rem] tracking-[0.16em] uppercase ${
               item.slug === category.slug
-                ? "border-stone-900 bg-stone-900 text-[#f7f3ec]"
-                : "border-stone-300 text-stone-700"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-foreground"
             }`}
           >
             {item.name}

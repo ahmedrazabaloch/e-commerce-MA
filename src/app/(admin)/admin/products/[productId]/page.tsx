@@ -59,13 +59,13 @@ export default async function AdminProductDetailPage({
           <>
             <Link
               href={`/admin/products/${product.id}/edit`}
-              className="inline-flex rounded-sm bg-stone-900 px-3.5 py-2 text-sm text-stone-50 hover:bg-stone-800"
+              className="bg-primary text-primary-foreground inline-flex rounded-sm px-3.5 py-2 text-sm hover:opacity-90"
             >
               Edit
             </Link>
             <Link
               href="/admin/products"
-              className="inline-flex rounded-sm border border-stone-400 px-3.5 py-2 text-sm text-stone-800 hover:bg-stone-200/50"
+              className="border-border text-foreground hover:bg-secondary inline-flex rounded-sm border px-3.5 py-2 text-sm"
             >
               Back
             </Link>

@@ -1,0 +1,466 @@
+// Mehmooda Aftab — identity / RBAC / session-control baseline (Phase 1 Step 2)
+//
+// Auth.js compatibility:
+// - User, Account, Session, and verification token tables follow Auth.js Prisma
+//   adapter expectations where practical.
+// - session.strategy will be "jwt". The Session model exists for adapter schema
+//   compatibility only and is NOT the runtime session enforcement mechanism.
+// - AuthSessionControl is the authoritative server-side session control store
+//   for JWT absolute expiry, admin inactivity, and revocation.
+//
+// Token security:
+// - VerificationToken.tokenHash stores ONLY a one-way hash of Magic Link,
+//   email-verification, and password-reset tokens. Raw tokens are never persisted.
+//
+// Privileges:
+// - No default Super Admin user and no hardcoded admin credentials are seeded.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SessionKind {
+  CUSTOMER
+  STAFF
+}
+
+enum VerificationPurpose {
+  MAGIC_LINK
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  STAFF_INVITE
+}
+
+enum AuditEventType {
+  SUPER_ADMIN_BOOTSTRAP
+  STAFF_INVITE_CREATED
+  STAFF_DEACTIVATED
+  ROLE_ASSIGNED
+  ROLE_REVOKED
+  MFA_ENROLLED
+  MFA_VERIFIED
+  SESSION_REVOKED
+  CATALOG_PRODUCT_CREATED
+  CATALOG_PRODUCT_UPDATED
+  CATALOG_PRODUCT_PUBLISHED
+  CATALOG_PRODUCT_UNPUBLISHED
+  CATALOG_PRODUCT_ARCHIVED
+  CATALOG_PRODUCT_RESTORED
+  CATALOG_PRODUCT_IMAGE_CHANGED
+  CATALOG_CATEGORY_CHANGED
+  CATALOG_FABRIC_CHANGED
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum ProductPricingKind {
+  FIXED
+  QUOTATION
+}
+
+/// Editorial availability only — no stock quantities / inventory system.
+enum ProductAvailability {
+  AVAILABLE
+  MADE_TO_ORDER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  /// Argon2id hash only. Null for OAuth-only or magic-link-only users.
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts            Account[]
+  sessions            Session[]
+  authSessionControls AuthSessionControl[]
+  userRoles           UserRole[]
+  staffProfile        StaffProfile?
+  staffMfa            StaffMfa?
+  mfaChallenges       MfaChallenge[]
+  staffMfaBackupCodes StaffMfaBackupCode[]
+  auditEventsActor    AuditEvent[]         @relation("AuditActor")
+  auditEventsSubject  AuditEvent[]         @relation("AuditSubject")
+  productsCreated     Product[]            @relation("ProductCreatedBy")
+  productsUpdated     Product[]            @relation("ProductUpdatedBy")
+
+  @@index([emailVerified])
+}
+
+/// Auth.js OAuth account linkage (Google, etc.).
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+/// Auth.js adapter Session table — schema compatibility ONLY.
+/// JWT strategy does not use this table for runtime session enforcement.
+/// Authoritative control lives in AuthSessionControl.
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+/// Email Magic Link / verification / password-reset tokens.
+/// `tokenHash` must store a cryptographic hash of the raw token — never the raw value.
+model VerificationToken {
+  identifier String
+  tokenHash  String
+  purpose    VerificationPurpose
+  expires    DateTime
+  createdAt  DateTime            @default(now())
+  consumedAt DateTime?
+
+  @@unique([identifier, tokenHash])
+  @@index([expires])
+  @@index([purpose, identifier])
+  @@index([consumedAt])
+}
+
+/// Authoritative JWT session-control record (absolute expiry, idle timeout, revocation).
+model AuthSessionControl {
+  id                String      @id @default(cuid())
+  userId            String
+  kind              SessionKind
+  createdAt         DateTime    @default(now())
+  absoluteExpiresAt DateTime
+  lastActivityAt    DateTime    @default(now())
+  revokedAt         DateTime?
+  revokeReason      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([kind])
+  @@index([absoluteExpiresAt])
+  @@index([lastActivityAt])
+  @@index([revokedAt])
+  @@index([userId, revokedAt])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  assignedAt   DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+/// Staff-only profile. Customers do not receive a StaffProfile.
+/// Staff accounts are invite-only; no public Super Admin registration.
+model StaffProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  isActive        Boolean   @default(true)
+  invitedAt       DateTime  @default(now())
+  invitedByUserId String?
+  deactivatedAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([isActive])
+  @@index([invitedByUserId])
+}
+
+/// Durable Magic Link failed-delivery tombstone (Auth.js hashed token).
+/// useVerificationToken must reject when a matching tombstone exists.
+model AuthVerificationDeliveryFailure {
+  id         String   @id @default(cuid())
+  identifier String
+  tokenHash  String
+  reason     String?
+  failedAt   DateTime @default(now())
+
+  @@unique([identifier, tokenHash])
+  @@index([failedAt])
+}
+
+/// Short-lived staff MFA challenge. Not an AuthSessionControl / admin session.
+model MfaChallenge {
+  id         String    @id @default(cuid())
+  userId     String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
+  @@index([expiresAt])
+}
+
+/// Staff TOTP secret (AES-256-GCM ciphertext + key version).
+model StaffMfa {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  secretCiphertext String
+  secretNonce      String
+  secretAuthTag    String
+  keyVersion       Int
+  verifiedAt       DateTime?
+  lastTotpStep     BigInt?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Hashed single-use MFA backup codes.
+model StaffMfaBackupCode {
+  id         String    @id @default(cuid())
+  userId     String
+  codeHash   String
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@index([userId, consumedAt])
+}
+
+/// Durable auth rate-limit counters (IP and/or email keys).
+model AuthRateLimit {
+  id          String   @id @default(cuid())
+  bucketKey   String
+  windowStart DateTime
+  hitCount    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([bucketKey, windowStart])
+  @@index([bucketKey])
+}
+
+/// One-time Super Admin bootstrap completion marker (unique singleton).
+model BootstrapState {
+  id          String   @id @default("super_admin_bootstrap")
+  completedAt DateTime @default(now())
+  actorUserId String?
+  subjectUserId String?
+  note        String?
+}
+
+model AuditEvent {
+  id         String         @id @default(cuid())
+  type       AuditEventType
+  actorUserId String?
+  subjectUserId String?
+  metadata   Json?
+  createdAt  DateTime       @default(now())
+
+  actor   User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  subject User? @relation("AuditSubject", fields: [subjectUserId], references: [id], onDelete: SetNull)
+
+  @@index([type, createdAt])
+  @@index([actorUserId])
+  @@index([subjectUserId])
+}
+
+// ---------------------------------------------------------------------------
+// Catalog foundation (Milestone 2.1)
+//
+// New Arrivals is a virtual published-products query — not a Category row.
+// Seeded business categories (later phase): Luxury Prèt, Formals, Bridals,
+// Mini-Me, Home (home textiles).
+//
+// Monetary values: integer paisa only via pricePaisa (BigInt). Never float.
+// FIXED => pricePaisa > 0; QUOTATION => pricePaisa IS NULL (DB CHECK).
+// PUBLISHED => publishedAt IS NOT NULL (DB CHECK). Currency locked to PKR.
+//
+// ProductImage application constraints (enforced in upload phase, not DB):
+// - Max 12 images per product
+// - Max 15 MB per original
+// - Allowlist: JPEG, PNG, WebP (HEIC excluded)
+// - Internal originalPath must not be exposed publicly by default
+// ---------------------------------------------------------------------------
+
+/// Storefront taxonomy row. Deletion is RESTRICT while products reference it.
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  tagline     String?
+  description String?  @db.Text
+  /// Editorial panel tone for storefront empty/visual states.
+  panelTone   String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+
+  @@index([isActive, sortOrder])
+}
+
+/// Named fabric / cloth code (Raya, Nina, …). Optional on Product.
+/// Deletion is RESTRICT while products reference it.
+model FabricCode {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String?
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+
+  @@index([isActive])
+}
+
+model Product {
+  id             String              @id @default(cuid())
+  slug           String              @unique
+  name           String
+  description    String              @db.Text
+  specifications String?             @db.Text
+  categoryId     String
+  fabricCodeId   String?
+  pricingKind    ProductPricingKind
+  /// Integer paisa (1 PKR = 100 paisa). Null only when pricingKind = QUOTATION.
+  pricePaisa     BigInt?
+  /// PKR-only for Milestone 2 (DB CHECK enforces equality).
+  currency       String              @default("PKR")
+  availability   ProductAvailability
+  status         ProductStatus       @default(DRAFT)
+  sizes          String[]            @default([])
+  seoTitle       String?
+  seoDescription String?             @db.Text
+  publishedAt    DateTime?
+  unpublishedAt  DateTime?
+  archivedAt     DateTime?
+  createdByUserId String?
+  updatedByUserId String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  category       Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  fabricCode     FabricCode?         @relation(fields: [fabricCodeId], references: [id], onDelete: Restrict)
+  createdBy      User?               @relation("ProductCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  updatedBy      User?               @relation("ProductUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  images         ProductImage[]
+  relationsFrom  ProductRelation[]   @relation("ProductRelations")
+  relationsTo    ProductRelation[]   @relation("RelatedProducts")
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@index([fabricCodeId])
+  @@index([createdByUserId])
+  @@index([updatedByUserId])
+}
+
+/// Directed related-product edge. Application must reject productId = relatedProductId.
+model ProductRelation {
+  id               String   @id @default(cuid())
+  productId        String
+  relatedProductId String
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  product        Product @relation("ProductRelations", fields: [productId], references: [id], onDelete: Cascade)
+  relatedProduct Product @relation("RelatedProducts", fields: [relatedProductId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, relatedProductId])
+  @@index([relatedProductId])
+  @@index([productId, sortOrder])
+}
+
+/// Product media row. DB IDs are authoritative; paths are internal storage locators.
+model ProductImage {
+  id            String   @id @default(cuid())
+  productId     String
+  sortOrder     Int      @default(0)
+  alt           String?
+  isPrimary     Boolean  @default(false)
+  /// Internal filesystem/object key for the preserved original. Not a public URL.
+  originalPath  String
+  originalMime  String
+  originalBytes Int
+  width         Int?
+  height        Int?
+  checksum      String
+  webpPath      String?
+  avifPath      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@index([productId, isPrimary])
+}

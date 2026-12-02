@@ -1,0 +1,38 @@
+import type { ReactNode } from "react";
+import { BagDrawer } from "@/components/storefront/bag-drawer";
+import { MobileNav } from "@/components/storefront/mobile-nav";
+import { SearchDialog } from "@/components/storefront/search-dialog";
+import { SiteFooter } from "@/components/storefront/site-footer";
+import { SiteHeader } from "@/components/storefront/site-header";
+import { StoreProvider } from "@/components/storefront/store-provider";
+import { UtilityBar } from "@/components/storefront/utility-bar";
+import { WishlistDrawer } from "@/components/storefront/wishlist-drawer";
+import { auth } from "@/modules/identity/auth";
+import { resolveStorefrontAuthViewer } from "@/modules/storefront/auth-viewer";
+
+/** Session-aware chrome must not be statically cached across users. */
+export const dynamic = "force-dynamic";
+
+export default async function StorefrontLayout({
+  children,
+}: Readonly<{
+  children: ReactNode;
+}>) {
+  const session = await auth();
+  const viewer = resolveStorefrontAuthViewer(session);
+
+  return (
+    <StoreProvider>
+      <div className="flex min-h-screen flex-col bg-[#f7f3ec] text-stone-900">
+        <UtilityBar viewer={viewer} />
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
+        <SiteFooter viewer={viewer} />
+        <MobileNav viewer={viewer} />
+        <SearchDialog />
+        <BagDrawer />
+        <WishlistDrawer />
+      </div>
+    </StoreProvider>
+  );
+}

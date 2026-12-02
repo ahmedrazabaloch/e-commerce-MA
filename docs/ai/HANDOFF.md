@@ -1,6 +1,6 @@
 # Mehmooda Aftab — AI Handoff
 
-> Last updated: 2026-11-07 (Phase 8B technical SEO / sitemap / structured data)  
+> Last updated: 2026-11-07 (Phase C newsletter subscription — code complete)  
 > **Update this file whenever a phase completes.**  
 > Mandatory read order: `AGENTS.md` → this file → `PROJECT_CONTEXT.md` → `IMPLEMENTATION_STATUS.md` → `DECISIONS.md` → then inspect code for the task.
 
@@ -23,36 +23,38 @@
 
 ## Current milestone
 
-**Phase 8B** complete (technical SEO, metadata, sitemap, structured data). Canonical production origin: **`https://mehmoodaaftab.com`**. Phase 8A favicon preserved.
+**Phase C — Newsletter Subscription** code complete (2026-11-07). **DB migrate + `db:seed-roles` + popup privacy copy not activated.**
 
 ### Last completed work
 
-**Phase 8B** (2026-11-07):
+**Phase C newsletter** (2026-11-07):
 
-- `metadataBase` + page metadata (titles, descriptions, canonicals, OG, Twitter, robots) for storefront routes.
-- `robots.ts` + dynamic `sitemap.ts` (published products only; DB failures fail closed).
-- JSON-LD: Organization, WebSite, BreadcrumbList (collections/PDP), Product (Offer only for FIXED with positive PKR from paisa).
-- Noindex: search, bag, wishlist, account, auth, track-order, request-quote, admin, demo/missing products.
-- Indexable sitemap: `/`, about, atelier, book-appointment, custom-order, collections, published products.
+- Additive `NewsletterSubscriber` model + migration **file only** (not applied).
+- Public subscribe Server Action: Zod, rate limits, unique email, persist-first welcome email via existing Nodemailer.
+- Secure public unsubscribe: hashed token, GET lookup + explicit confirm action; public re-subscribe reactivates.
+- Admin `/admin/newsletter` + CSV export; permission `admin.newsletter.manage` (SUPER_ADMIN via seed when run).
+- Storefront popup component + layout host present but **publicly disabled** until client-approved privacy consent copy + Privacy Policy href.
 
-**Infrastructure note (not changed in-repo):** operators should redirect `http://` and `www.` hosts to `https://mehmoodaaftab.com` at Nginx/Cloudflare/VPS. Not configured in this codebase.
-
-Prior: Phase 8A favicon; Phase 7A+7B quotations (DB/seed pending); …
+Prior: Phase B reels; Phase A cursor/hero overlay; Phase 8B SEO; …
 
 ---
 
 ## Current known issues
 
-| Item                         | Notes                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Apex / www / http redirects  | **Ops:** ensure production edge redirects to `https://mehmoodaaftab.com` (not implemented in app code) |
-| GSC / GA4 activation         | Operator steps after deploy — no verification codes or measurement IDs in repo                         |
-| Quotation migration pending  | Additive Phase 7 migration file present; **do not deploy** without explicit ops approval               |
-| Quotations permission seed   | Needs **`db:seed-roles`** on operator DB                                                               |
-| Appointment migration / seed | Confirm before re-run                                                                                  |
-| Footer contact email         | Not in repo — awaiting approved address                                                                |
-| Bag / checkout               | Local-only                                                                                             |
-| Product video                | Not implemented                                                                                        |
+| Item                          | Notes                                                                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apex / www / http redirects   | **Ops:** ensure production edge redirects to `https://mehmoodaaftab.com` (not implemented in app code)                                             |
+| GSC / GA4 activation          | Operator steps after deploy — no verification codes or measurement IDs in repo                                                                     |
+| Quotation migration pending   | Additive Phase 7 migration file present; **do not deploy** without explicit ops approval                                                           |
+| Quotations permission seed    | Needs **`db:seed-roles`** on operator DB                                                                                                           |
+| Appointment migration / seed  | Confirm before re-run                                                                                                                              |
+| Newsletter migration / seed   | Phase C migration file present; **do not deploy / seed** without ops approval                                                                      |
+| Newsletter popup privacy copy | Client-approved consent wording + Privacy Policy link **required** before public popup activation                                                  |
+| Newsletter IP rate limits     | Apply only when `TRUSTED_PROXY_COUNTRY_MODE=cloudflare                                                                                             | vercel`; otherwise email-only buckets |
+| Footer contact email          | Not in repo — awaiting approved address                                                                                                            |
+| Bag / checkout                | Local-only                                                                                                                                         |
+| Product video                 | Not implemented                                                                                                                                    |
+| Migration status discrepancy  | AI docs mark 3.1 / 6 / 7 as DB-pending; some earlier chat claims mentioned local apply — **unverified** (no migrate status / DB writes this phase) |
 
 ---
 
@@ -75,6 +77,7 @@ Prior: Phase 8A favicon; Phase 7A+7B quotations (DB/seed pending); …
 | Appointment **6A/6B** DB + seed | Partial                  |                                                     |
 | Quotation **7A/7B** DB + seed   | **Pending ops approval** |                                                     |
 | Footer contact email            | **Needed**               |                                                     |
+| Phase **C** newsletter activate | Partial                  | Needs migrate + seed + privacy copy approval        |
 | Phase **8C+** / polish          | Planned                  | **Do not start** without approval                   |
 | GSC verify + sitemap submit     | Operator                 | After production deploy                             |
 | GA4                             | Optional later           | No fabricated measurement IDs                       |
@@ -84,10 +87,11 @@ Prior: Phase 8A favicon; Phase 7A+7B quotations (DB/seed pending); …
 
 ## Next recommended task
 
-**Ops:** confirm apex HTTPS redirects; optionally migrate/seed Phase 7; after deploy, verify GSC property for `https://mehmoodaaftab.com` and submit `/sitemap.xml`.  
+**Ops (separate approvals):** apply pending additive migrations (hero / appointments / quotations / newsletter) as intentionally sequenced; run `db:seed-roles` for new permissions including `admin.newsletter.manage`.  
+**Product:** supply approved newsletter privacy/consent copy + Privacy Policy href to enable the storefront popup.  
 Or **Phase 8C** only after explicit approval.
 
-Do **not** start Phase 8C without a new approval.
+Do **not** start Phase 8C without a new approval. Do **not** migrate/seed without explicit ops approval.
 
 ---
 

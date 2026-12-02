@@ -16,7 +16,7 @@ export function UtilityBar({ viewer }: { viewer: StorefrontAuthViewer }) {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 md:px-8">
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2">
-            <span className="text-stone-400">Deliver to</span>
+            <span className="text-muted-foreground">Deliver to</span>
             <select
               className="border-0 bg-transparent py-0 pr-6 text-[0.68rem] tracking-[0.14em] uppercase outline-none"
               value={prefs.country}
@@ -31,7 +31,7 @@ export function UtilityBar({ viewer }: { viewer: StorefrontAuthViewer }) {
             </select>
           </label>
           <label className="flex items-center gap-2">
-            <span className="text-stone-400">Currency</span>
+            <span className="text-muted-foreground">Currency</span>
             <select
               className="border-0 bg-transparent py-0 pr-6 text-[0.68rem] tracking-[0.14em] uppercase outline-none"
               value={prefs.currency}

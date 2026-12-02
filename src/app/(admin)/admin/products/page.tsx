@@ -1,10 +1,19 @@
 import Link from "next/link";
 import type { ProductStatus } from "@/generated/prisma/client";
 import {
+  AdminDataTable,
+  AdminDataTableCell,
+  AdminDataTableRow,
+} from "@/components/admin/admin-data-table";
+import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import {
+  AdminButton,
+  AdminLinkButton,
   AdminPageHeader,
-  AdminPanel,
   StatusBadge,
   adminInputClass,
+  humanizeAdminStatusLabel,
 } from "@/components/admin/ui";
 import { formatPkrFromPaisa } from "@/modules/catalog/admin/format-price";
 import { adminListProducts } from "@/modules/catalog/admin/operations";
@@ -17,6 +26,14 @@ const STATUS_FILTERS = [
   "PUBLISHED",
   "UNPUBLISHED",
   "ARCHIVED",
+] as const;
+
+const PRODUCT_COLUMNS = [
+  { key: "product", header: "Product" },
+  { key: "status", header: "Status" },
+  { key: "pricing", header: "Pricing" },
+  { key: "updated", header: "Updated" },
+  { key: "actions", header: "Actions", className: "text-right" },
 ] as const;
 
 type SearchParams = Promise<{
@@ -77,17 +94,14 @@ export default async function AdminProductsPage({
         title="Products"
         description="Create drafts, edit catalog fields, and manage lifecycle with dedicated actions."
         actions={
-          <Link
-            href="/admin/products/new"
-            className="bg-primary text-primary-foreground inline-flex rounded-sm px-3.5 py-2 text-sm hover:opacity-90"
-          >
+          <AdminLinkButton href="/admin/products/new">
             New product
-          </Link>
+          </AdminLinkButton>
         }
       />
 
-      <AdminPanel className="mb-6">
-        <form className="grid gap-3 sm:grid-cols-[1fr_auto_auto]" method="get">
+      <AdminFilterBar>
+        <div className="min-w-[14rem] flex-1">
           <label className="sr-only" htmlFor="q">
             Search products
           </label>
@@ -98,6 +112,8 @@ export default async function AdminProductsPage({
             placeholder="Search by name or slug"
             className={adminInputClass}
           />
+        </div>
+        <div className="min-w-[11rem]">
           <label className="sr-only" htmlFor="status">
             Status filter
           </label>
@@ -109,95 +125,77 @@ export default async function AdminProductsPage({
           >
             {STATUS_FILTERS.map((value) => (
               <option key={value} value={value}>
-                {value === "ALL" ? "All statuses" : value}
+                {value === "ALL"
+                  ? "All statuses"
+                  : humanizeAdminStatusLabel(value)}
               </option>
             ))}
           </select>
-          <button
-            type="submit"
-            className="bg-primary text-primary-foreground rounded-sm px-3.5 py-2 text-sm hover:opacity-90"
-          >
-            Apply
-          </button>
-        </form>
-      </AdminPanel>
+        </div>
+        <AdminButton type="submit">Apply</AdminButton>
+      </AdminFilterBar>
 
-      <AdminPanel className="overflow-x-auto p-0 sm:p-0">
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-border bg-secondary text-muted-foreground border-b text-xs tracking-[0.12em] uppercase">
-            <tr>
-              <th className="px-4 py-3 font-medium">Product</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Pricing</th>
-              <th className="px-4 py-3 font-medium">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={4}
-                  className="px-4 py-10 text-center text-stone-500"
+      <AdminDataTable
+        columns={PRODUCT_COLUMNS}
+        isEmpty={products.length === 0}
+        emptyMessage={
+          q || statusParam !== "ALL"
+            ? "No products match these filters."
+            : "No products yet. Create a draft to get started."
+        }
+        minWidthClassName="min-w-[40rem]"
+      >
+        {products.map((product) => (
+          <AdminDataTableRow key={product.id}>
+            <AdminDataTableCell>
+              <Link
+                href={`/admin/products/${product.id}`}
+                className="text-foreground font-medium underline-offset-2 hover:underline"
+              >
+                {product.name}
+              </Link>
+              <p className="text-muted-foreground text-xs">{product.slug}</p>
+            </AdminDataTableCell>
+            <AdminDataTableCell>
+              <StatusBadge status={product.status} />
+            </AdminDataTableCell>
+            <AdminDataTableCell className="text-foreground">
+              {product.pricingKind === "QUOTATION"
+                ? "Quotation"
+                : formatPkrFromPaisa(product.pricePaisa)}
+            </AdminDataTableCell>
+            <AdminDataTableCell className="text-muted-foreground">
+              {product.updatedAt.toLocaleDateString("en-PK")}
+            </AdminDataTableCell>
+            <AdminDataTableCell>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <AdminLinkButton
+                  href={`/admin/products/${product.id}`}
+                  variant="secondary"
+                  className="px-2.5 py-1.5 text-xs"
                 >
-                  No products match these filters.
-                </td>
-              </tr>
-            ) : (
-              products.map((product) => (
-                <tr
-                  key={product.id}
-                  className="border-b border-stone-200/80 last:border-0"
+                  View
+                </AdminLinkButton>
+                <AdminLinkButton
+                  href={`/admin/products/${product.id}/edit`}
+                  variant="secondary"
+                  className="px-2.5 py-1.5 text-xs"
                 >
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/admin/products/${product.id}`}
-                      className="font-medium text-stone-900 hover:underline"
-                    >
-                      {product.name}
-                    </Link>
-                    <p className="text-xs text-stone-500">{product.slug}</p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={product.status} />
-                  </td>
-                  <td className="px-4 py-3 text-stone-700">
-                    {product.pricingKind === "QUOTATION"
-                      ? "Quotation"
-                      : formatPkrFromPaisa(product.pricePaisa)}
-                  </td>
-                  <td className="px-4 py-3 text-stone-500">
-                    {product.updatedAt.toLocaleDateString("en-PK")}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </AdminPanel>
+                  Edit
+                </AdminLinkButton>
+              </div>
+            </AdminDataTableCell>
+          </AdminDataTableRow>
+        ))}
+      </AdminDataTable>
 
-      <div className="mt-4 flex items-center justify-between text-sm">
-        {page > 1 ? (
-          <Link
-            href={hrefFor({ page: page - 1 })}
-            className="text-stone-700 hover:underline"
-          >
-            Previous
-          </Link>
-        ) : (
-          <span />
-        )}
-        <span className="text-stone-500">Page {page}</span>
-        {hasNext ? (
-          <Link
-            href={hrefFor({ page: page + 1 })}
-            className="text-stone-700 hover:underline"
-          >
-            Next
-          </Link>
-        ) : (
-          <span />
-        )}
-      </div>
+      <AdminPagination
+        page={page}
+        hasPrevious={page > 1}
+        hasNext={hasNext}
+        previousHref={page > 1 ? hrefFor({ page: page - 1 }) : undefined}
+        nextHref={hasNext ? hrefFor({ page: page + 1 }) : undefined}
+      />
     </div>
   );
 }

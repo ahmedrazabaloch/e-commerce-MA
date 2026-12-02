@@ -16,6 +16,7 @@ export const INDEXABLE_STATIC_PATHS = [
   "/atelier",
   "/book-appointment",
   "/custom-order",
+  "/privacy-policy",
 ] as const;
 
 export function buildStaticSitemapEntries(): SitemapEntry[] {

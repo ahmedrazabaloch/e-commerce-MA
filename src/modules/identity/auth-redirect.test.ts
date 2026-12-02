@@ -121,7 +121,10 @@ describe("auth redirect sanitization and routing", () => {
 
   it("does not send staff to admin when live authorization fails", async () => {
     vi.mocked(requireStaffPermission).mockRejectedValue(
-      new AuthorizationError("Missing permission: admin.access"),
+      new AuthorizationError(
+        "Missing permission: admin.access",
+        "PERMISSION_DENIED",
+      ),
     );
     const prisma = { staffMfa: { findUnique: vi.fn() } };
 
@@ -139,7 +142,7 @@ describe("auth redirect sanitization and routing", () => {
     ).resolves.toEqual({ outcome: "staff_access_denied" });
   });
 
-  it("treats revoked session control as access denied (no login↔admin loop)", async () => {
+  it("treats revoked session control as session-expired (no login↔admin loop)", async () => {
     vi.mocked(requireStaffPermission).mockRejectedValue(
       new SessionControlError("Session has been revoked."),
     );
@@ -156,7 +159,7 @@ describe("auth redirect sanitization and routing", () => {
         },
         "/admin",
       ),
-    ).resolves.toEqual({ outcome: "staff_access_denied" });
+    ).resolves.toEqual({ outcome: "staff_session_expired" });
   });
 
   it("routes authenticated customers away from admin", async () => {

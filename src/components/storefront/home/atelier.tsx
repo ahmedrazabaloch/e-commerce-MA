@@ -1,20 +1,44 @@
 import Link from "next/link";
+import { HomepageVisualSlot } from "@/components/storefront/coming-soon-panel";
+import {
+  ATELIER_ADDRESS_LINE_1,
+  ATELIER_ADDRESS_LINE_2,
+} from "@/modules/storefront/homepage-content/defaults";
+import type { StorefrontHomepageContentSlot } from "@/modules/storefront/homepage-content/dto";
 
-export function AtelierSection() {
+type AtelierSectionProps = {
+  content: StorefrontHomepageContentSlot;
+};
+
+export function AtelierSection({ content }: AtelierSectionProps) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 md:px-8 md:py-28">
-      <div className="bg-background grid gap-8 border border-stone-200 p-8 md:grid-cols-[1.1fr_0.9fr] md:p-12">
+      <div
+        className={
+          content.isEnabled
+            ? "bg-background grid items-center gap-8 border border-stone-200 p-8 md:grid-cols-[1.1fr_0.9fr] md:p-12"
+            : "bg-background border border-stone-200 p-8 md:p-12"
+        }
+      >
         <div className="space-y-5">
-          <p className="text-[0.7rem] tracking-[0.28em] text-stone-500 uppercase">
-            The Atelier
+          <p className="text-muted-foreground text-[0.7rem] tracking-[0.28em] uppercase">
+            {content.eyebrow ?? "The Atelier"}
           </p>
           <h2 className="font-display text-4xl text-stone-900 md:text-5xl">
-            Private appointments in Karachi.
+            {content.title ?? "Private appointments in Karachi."}
           </h2>
           <p className="max-w-lg text-sm leading-relaxed text-stone-600">
-            Visit by appointment for fittings, bridal consultations, and fabric
-            selections. Booking confirms interest — final scheduling is
-            coordinated by our client care team.
+            {content.description ??
+              "Visit by appointment for fittings, bridal consultations, and fabric selections. Booking confirms interest — final scheduling is coordinated by our client care team."}
+          </p>
+          <p className="border-l border-stone-300 pl-3.5 text-xs leading-relaxed text-stone-600">
+            <span className="text-muted-foreground tracking-[0.18em] uppercase">
+              Atelier Address
+            </span>
+            <br />
+            <span className="text-stone-800">
+              {ATELIER_ADDRESS_LINE_1} · {ATELIER_ADDRESS_LINE_2}
+            </span>
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
@@ -31,18 +55,9 @@ export function AtelierSection() {
             </Link>
           </div>
         </div>
-        <div className="bg-muted p-8">
-          <div className="flex h-full min-h-[14rem] flex-col justify-end border border-stone-900/10 p-6">
-            <p className="text-[0.65rem] tracking-[0.24em] text-stone-600 uppercase">
-              Address
-            </p>
-            <p className="font-display mt-3 text-2xl text-stone-900">
-              7-C Lane 6, DHA Phase 6
-              <br />
-              Bukhari Commercial, Karachi
-            </p>
-          </div>
-        </div>
+        {content.isEnabled ? (
+          <HomepageVisualSlot slot={content} variant="appointments-card" />
+        ) : null}
       </div>
     </section>
   );

@@ -57,6 +57,7 @@ enum AuditEventType {
   HOMEPAGE_HERO_SLIDE_CHANGED
   HOMEPAGE_HERO_SLIDE_PUBLISHED
   HOMEPAGE_HERO_SLIDE_UNPUBLISHED
+  HOMEPAGE_CONTENT_CHANGED
   APPOINTMENT_REQUEST_CREATED
   APPOINTMENT_REQUEST_CONFIRMED
   APPOINTMENT_REQUEST_REJECTED
@@ -65,6 +66,9 @@ enum AuditEventType {
   QUOTATION_INQUIRY_RESPONDED
   QUOTATION_INQUIRY_ACCEPTED
   QUOTATION_INQUIRY_REJECTED
+  NEWSLETTER_SUBSCRIBER_CREATED
+  NEWSLETTER_SUBSCRIBER_REACTIVATED
+  NEWSLETTER_SUBSCRIBER_UNSUBSCRIBED
 }
 
 enum ProductStatus {
@@ -125,6 +129,20 @@ enum QuotationInquiryStatus {
 
 /// Outbound quotation email delivery state (persist-first; failures never delete the inquiry).
 enum QuotationEmailDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// Newsletter subscriber lifecycle (ACTIVE until unsubscribed; public re-subscribe may reactivate).
+enum NewsletterSubscriptionStatus {
+  ACTIVE
+  UNSUBSCRIBED
+}
+
+/// Outbound newsletter welcome-email delivery state (persist-first; failures never delete the row).
+enum NewsletterEmailDeliveryStatus {
   PENDING
   SENT
   FAILED
@@ -562,6 +580,27 @@ model HomepageHeroSlide {
   @@index([sortOrder])
 }
 
+/// Homepage reel video clip. Paths are internal MEDIA_ROOT locators — never public URLs.
+model HomepageReel {
+  id            String  @id
+  /// Stable import key (e.g. reel-01). Unique when set; used for idempotent demo migration.
+  legacyKey     String? @unique
+  sortOrder     Int     @default(0)
+  label         String
+  /// Soft-hide. Public serve requires isEnabled.
+  isEnabled     Boolean @default(true)
+  /// Internal filesystem/object key for the preserved original. Not a public URL.
+  originalPath  String
+  originalMime  String
+  originalBytes Int
+  checksum      String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isEnabled, sortOrder])
+  @@index([sortOrder])
+}
+
 /// Customer atelier appointment REQUEST (PENDING until staff confirms in Phase 6B).
 model AppointmentRequest {
   id                 String                      @id @default(cuid())
@@ -634,4 +673,91 @@ model QuotationInquiry {
   @@index([status, createdAt])
   @@index([email, createdAt])
   @@index([productId, createdAt])
+}
+
+/// Public newsletter subscriber (unique normalized email; welcome email is acknowledgement only).
+model NewsletterSubscriber {
+  id                         String                        @id @default(cuid())
+  /// Normalized lowercase email — unique identity for subscribe / reactivate.
+  email                      String                        @unique
+  status                     NewsletterSubscriptionStatus  @default(ACTIVE)
+  /// Bounded acquisition channel (e.g. POPUP). Never trusts client roles.
+  source                     String?
+  subscribedAt               DateTime                      @default(now())
+  unsubscribedAt             DateTime?
+  reactivatedAt              DateTime?
+  confirmationEmailStatus    NewsletterEmailDeliveryStatus @default(PENDING)
+  /// Safe machine code only (e.g. smtp_delivery_failed) — never raw SMTP or message bodies.
+  confirmationEmailErrorCode String?
+  /// SHA-256 hex of the public unsubscribe token. Raw tokens are never persisted.
+  unsubscribeTokenHash       String                        @unique
+  unsubscribeTokenCreatedAt  DateTime                      @default(now())
+  /// When the subscriber explicitly accepted the current consent statement.
+  /// Nullable for legacy rows created before consent evidence existed.
+  consentAcceptedAt          DateTime?
+  /// Server consent contract version (e.g. nl-consent-2026-11-07.v1).
+  consentVersion             String?
+  /// Snapshot of the exact consent text accepted (server-authored).
+  consentTextSnapshot        String?                       @db.Text
+  /// Privacy Policy version referenced at consent time.
+  privacyPolicyVersion       String?
+  /// How consent was collected (e.g. POPUP). Distinct from acquisition `source` when needed.
+  consentMethod              String?
+  createdAt                  DateTime                      @default(now())
+  updatedAt                  DateTime                      @updatedAt
+
+  @@index([status, subscribedAt])
+  @@index([subscribedAt])
+  @@index([consentVersion])
+}
+
+// ============================================================================
+// HOMEPAGE CONTENT & COMING SOON CMS
+// ============================================================================
+
+enum HomepageContentSectionKey {
+  JUST_FROM_ATELIER
+  TEMPLATE_PREVIEW
+  PRIVATE_APPOINTMENTS
+  BRAND_INTRODUCTION
+}
+
+enum HomepageContentDisplayMode {
+  PLACEHOLDER
+  IMAGE
+}
+
+enum HomepageContentTone {
+  IVORY
+  CHAMPAGNE
+  ESPRESSO
+}
+
+model HomepageContentItem {
+  id                  String                     @id
+  sectionKey          HomepageContentSectionKey
+  slotKey             String?                    @unique
+  sortOrder           Int                        @default(0)
+  isEnabled           Boolean                    @default(true)
+  displayMode         HomepageContentDisplayMode @default(PLACEHOLDER)
+  tone                HomepageContentTone        @default(IVORY)
+  eyebrow             String?
+  title               String?
+  description         String?
+  supportingText      String?
+  imageAlt            String?
+  imageObjectPosition String                     @default("50% 50%")
+  imageOriginalPath   String?
+  imageOriginalMime   String?
+  imageOriginalBytes  Int?
+  imageWidth          Int?
+  imageHeight         Int?
+  imageChecksum       String?
+  imageWebpPath       String?
+  imageAvifPath       String?
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+
+  @@index([sectionKey, isEnabled, sortOrder])
+  @@index([sectionKey, sortOrder])
 }

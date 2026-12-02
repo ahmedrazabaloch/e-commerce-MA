@@ -1,7 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductForm } from "@/components/admin/product-form";
-import { AdminPageHeader, AdminPanel } from "@/components/admin/ui";
+import {
+  AdminLinkButton,
+  AdminPageHeader,
+  AdminPanel,
+} from "@/components/admin/ui";
 import {
   adminGetProduct,
   adminListCategories,
@@ -40,17 +43,17 @@ export default async function AdminEditProductPage({
   ]);
 
   return (
-    <div>
+    <div className="space-y-6">
       <AdminPageHeader
         title="Edit product"
-        description={`${product.name} · status remains ${product.status} until a lifecycle action runs.`}
+        description={`${product.name} · catalog fields only. Status remains ${product.status} until a lifecycle action runs on the detail page.`}
         actions={
-          <Link
+          <AdminLinkButton
             href={`/admin/products/${product.id}`}
-            className="text-sm text-stone-600 hover:underline"
+            variant="secondary"
           >
             Back to detail
-          </Link>
+          </AdminLinkButton>
         }
       />
       <AdminPanel>

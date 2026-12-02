@@ -4,8 +4,10 @@ import { auth } from "@/modules/identity/auth";
 import {
   buildLoginPath,
   buildStaffAccessDeniedLoginPath,
+  buildStaffSessionExpiredLoginPath,
   resolvePostLoginDestination,
 } from "@/modules/identity/auth-redirect";
+import { setAuthToastFlash } from "@/modules/identity/auth-toast-flash";
 
 type SearchParams = Promise<{ callbackUrl?: string }>;
 
@@ -41,6 +43,14 @@ export default async function AuthContinuePage({
   if (destination.outcome === "staff_access_denied") {
     redirect(buildStaffAccessDeniedLoginPath());
   }
+  if (destination.outcome === "staff_session_expired") {
+    redirect(buildStaffSessionExpiredLoginPath());
+  }
 
+  // Confirm sign-in after routing. MFA-pending destinations get success toast
+  // only after MFA verification (separate flash code).
+  if (!destination.path.startsWith("/auth/mfa")) {
+    await setAuthToastFlash("signed_in");
+  }
   redirect(destination.path);
 }

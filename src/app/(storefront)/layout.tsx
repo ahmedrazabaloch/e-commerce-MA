@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { BagDrawer } from "@/components/storefront/bag-drawer";
 import { MobileNav } from "@/components/storefront/mobile-nav";
+import { NewsletterPopupHost } from "@/components/storefront/newsletter/newsletter-popup-host";
+import { OpeningLoader } from "@/components/storefront/opening-loader";
 import { SearchDialog } from "@/components/storefront/search-dialog";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
@@ -32,6 +34,7 @@ export default async function StorefrontLayout({
 
   return (
     <StoreProvider detectedCountryCode={detectedCountryCode}>
+      <OpeningLoader />
       <JsonLdScript data={buildOrganizationJsonLd()} />
       <JsonLdScript data={buildWebSiteJsonLd()} />
       <div className="bg-background text-foreground flex min-h-screen flex-col">
@@ -43,6 +46,8 @@ export default async function StorefrontLayout({
         <SearchDialog />
         <BagDrawer />
         <WishlistDrawer />
+        {/* Mounted once for storefront chrome; host no-ops until privacy copy is approved. */}
+        <NewsletterPopupHost />
       </div>
     </StoreProvider>
   );

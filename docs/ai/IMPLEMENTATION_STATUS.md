@@ -1,6 +1,6 @@
 # Mehmooda Aftab — Implementation Status Register
 
-> Last updated: 2026-11-07 (Phase 8B technical SEO / sitemap / structured data)  
+> Last updated: 2026-11-07 (Phase C newsletter subscription — code complete)  
 > Status labels: **Implemented & verified** · **Partial** · **Not implemented** · **Deferred** · **Awaiting approval**  
 > Evidence: **Code** = present in repository · **Tests** = automated suite coverage · **Report** = prior chat/audit claim (not sufficient alone)
 
@@ -103,23 +103,36 @@
 
 ## UI / UX redesign roadmap (storefront brand system)
 
-| Phase | Theme                                                  | Status                                                                                    |
-| ----- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| 1     | Brand palette & design tokens                          | **Implemented & verified** (2026-11-06) — Code + gates + stakeholder visual review        |
-| 2     | Header, country select, account dropdown, logo, navbar | **Implemented & verified** (2026-11-06) — Code + gates; auto-country needs proxy config   |
-| 3     | Homepage hero image carousel                           | **Implemented & verified** (2026-11-06) — static `public/hero/` + carousel                |
-| 3.1A  | Hero schema / domain / media / permission              | **Code complete** (2026-11-06) — migration file present; **DB not activated**             |
-| 3.1B  | Admin UI + homepage resolver fallback                  | **Code complete** (2026-11-06) — UI live in repo; **DB not activated**                    |
-| 3.1C  | Demo import tooling + cutover readiness                | **Tooling complete** (2026-11-06) — import CLI + resolver fix; **DB activation not run**  |
-| 4     | Homepage reels video carousel                          | **Implemented & verified** (2026-11-07) — static `public/reels/` autoplay carousel        |
-| 5     | Footer branding & social icons                         | **Implemented & verified** (2026-11-07) — LinkedIn wired; contact email still pending     |
-| 6A    | Appointment request backend + customer submission      | **Code complete** (2026-11-07) — migration file present; **DB not activated**             |
-| 6B    | Appointment admin review / confirm / reject / cancel   | **Code complete** (2026-11-07) — permission + admin UI; **DB + seed-roles not activated** |
-| 7A    | Product quotation public submit                        | **Code complete** (2026-11-07) — migration file present; **DB not activated**             |
-| 7B    | Quotation admin review / respond / accept / reject     | **Code complete** (2026-11-07) — permission + admin UI; **DB + seed-roles not activated** |
-| 8A    | Official favicon & app icons                           | **Implemented & verified** (2026-11-07) — PDF-faithful MA emblem; lockup unchanged        |
-| 8B    | Technical SEO / sitemap / structured data              | **Implemented & verified** (2026-11-07) — apex `https://mehmoodaaftab.com`                |
-| 8C+   | Further polish                                         | Not implemented — needs approval                                                          |
+| Phase | Theme                                                  | Status                                                                                        |
+| ----- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| 1     | Brand palette & design tokens                          | **Implemented & verified** (2026-11-06) — Code + gates + stakeholder visual review            |
+| 2     | Header, country select, account dropdown, logo, navbar | **Implemented & verified** (2026-11-06) — Code + gates; auto-country needs proxy config       |
+| 3     | Homepage hero image carousel                           | **Implemented & verified** (2026-11-06) — static `public/hero/` + carousel                    |
+| 3.1A  | Hero schema / domain / media / permission              | **Code complete** (2026-11-06) — migration file present; **DB not activated**                 |
+| 3.1B  | Admin UI + homepage resolver fallback                  | **Code complete** (2026-11-06) — UI live in repo; **DB not activated**                        |
+| 3.1C  | Demo import tooling + cutover readiness                | **Tooling complete** (2026-11-06) — import CLI + resolver fix; **DB activation not run**      |
+| 4     | Homepage reels video carousel                          | **Superseded by Phase B** (2026-11-07) — simultaneous play + lightbox redesign                |
+| B     | Reels carousel redesign (multi-play / lightbox)        | **Implemented & verified** (2026-11-07) — see Phase B evidence                                |
+| 5     | Footer branding & social icons                         | **Implemented & verified** (2026-11-07) — LinkedIn wired; contact email still pending         |
+| 6A    | Appointment request backend + customer submission      | **Code complete** (2026-11-07) — migration file present; **DB not activated**                 |
+| 6B    | Appointment admin review / confirm / reject / cancel   | **Code complete** (2026-11-07) — permission + admin UI; **DB + seed-roles not activated**     |
+| 7A    | Product quotation public submit                        | **Code complete** (2026-11-07) — migration file present; **DB not activated**                 |
+| 7B    | Quotation admin review / respond / accept / reject     | **Code complete** (2026-11-07) — permission + admin UI; **DB + seed-roles not activated**     |
+| 8A    | Official favicon & app icons                           | **Implemented & verified** (2026-11-07) — PDF-faithful MA emblem; lockup unchanged            |
+| 8B    | Technical SEO / sitemap / structured data              | **Implemented & verified** (2026-11-07) — apex `https://mehmoodaaftab.com`                    |
+| 8C+   | Further polish                                         | Not implemented — needs approval                                                              |
+| C     | Newsletter subscription (popup + backend + admin)      | **Code complete** (2026-11-07) — migration file present; **DB + seed + privacy copy pending** |
+
+### UI/UX Roadmap Phase C evidence (newsletter)
+
+- Prisma: `NewsletterSubscriber` + `NewsletterSubscriptionStatus` / `NewsletterEmailDeliveryStatus` + audit types; additive migration `20261107210000_newsletter_subscribers_additive` (**not applied** — ops-gated).
+- Public subscribe Server Action: Zod normalize email, email+IP `AuthRateLimit`, unique email, soft-success for duplicate ACTIVE, reactivate UNSUBSCRIBED, persist-first welcome email via existing Nodemailer (business notify OFF).
+- Public unsubscribe: SHA-256 token hash only; GET lookup (no mutation) + explicit confirm Server Action; no email/id in URL.
+- Admin: permission `admin.newsletter.manage` (SUPER_ADMIN via seed when run; STAFF no auto-grant); `/admin/newsletter` list/detail; unsubscribe/reactivate; CSV export route; schema-unavailable panel.
+- Storefront popup + layout host: 10s delay, 30-day dismiss TTL, permanent suppress after subscribe, hero `slide-01-mobile.webp`; **publicly disabled** until approved privacy consent copy + Privacy Policy href.
+- Unit/source tests executed; integration tests **added** but not run against a migrated isolated DB (migrate unauthorized this pass).
+- Gates (2026-11-07): focused Vitest newsletter unit suites pass; ESLint/Prettier clean on touched files; typecheck pass; build pass after pausing concurrent `pnpm dev` + clearing `.next`.
+- Out of scope: operator migrate/seed, inventing privacy legal copy, marketing ESP, bulk campaigns, double-opt-in.
 
 ### UI/UX Roadmap Phase 8B evidence
 

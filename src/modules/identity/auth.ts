@@ -11,7 +11,7 @@ import {
   getGoogleAuthCredentials,
   getMagicLinkProviderConfig,
 } from "@/modules/identity/auth-config";
-import { redactAuthLogMessage } from "@/modules/identity/auth-error-messages";
+import { formatAuthLoggerEntry } from "@/modules/identity/auth-error-messages";
 import {
   DEFAULT_CUSTOMER_PATH,
   sanitizeAuthJsRedirectPath,
@@ -355,34 +355,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   secret: parseEnv().AUTH_SECRET,
   logger: {
     error(code, ...messages) {
-      const safe = messages
-        .map((entry: unknown) => {
-          if (
-            entry &&
-            typeof entry === "object" &&
-            "message" in entry &&
-            typeof (entry as { message: unknown }).message === "string"
-          ) {
-            const name =
-              "name" in entry &&
-              typeof (entry as { name: unknown }).name === "string"
-                ? (entry as { name: string }).name
-                : "Error";
-            return redactAuthLogMessage(
-              `${name}: ${(entry as { message: string }).message}`,
-            );
-          }
-          if (typeof entry === "string") {
-            return redactAuthLogMessage(entry);
-          }
-          try {
-            return redactAuthLogMessage(JSON.stringify(entry));
-          } catch {
-            return "[unserializable]";
-          }
-        })
-        .join(" ");
-      console.error(`[auth][${String(code)}] ${safe}`);
+      const entry = formatAuthLoggerEntry(code, messages);
+      if (entry.level === "warn") {
+        if (process.env.NODE_ENV === "development") {
+          console.warn(entry.line);
+        }
+        return;
+      }
+      console.error(entry.line);
     },
     warn(code, ...messages) {
       if (process.env.NODE_ENV === "development") {

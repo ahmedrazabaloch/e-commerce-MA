@@ -106,8 +106,86 @@
     @apply bg-background text-foreground antialiased;
   }
 
+  /*
+    Interactive cursor policy: pointer only for genuine controls.
+    Exclude :disabled and aria-disabled="true" (buttons, links, selects, role=button).
+    Links need an explicit non-pointer override — UA styles still use pointer.
+  */
+  a[href]:not([aria-disabled="true"]),
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not(:disabled):not([aria-disabled="true"]),
+  select:not(:disabled):not([aria-disabled="true"]),
+  summary:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  a[href][aria-disabled="true"],
+  button:disabled,
+  button[aria-disabled="true"],
+  [role="button"]:disabled,
+  [role="button"][aria-disabled="true"],
+  select:disabled,
+  select[aria-disabled="true"],
+  summary[aria-disabled="true"] {
+    cursor: default;
+  }
+
   .font-display,
   .font-serif {
     font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+/* Scoped motion utilities — avoid global * transitions. */
+@layer utilities {
+  @keyframes ma-toast-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes ma-toast-exit {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(0.35rem) scale(0.98);
+    }
+  }
+
+  .ma-toast-enter {
+    animation: ma-toast-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .ma-toast-exit {
+    animation: ma-toast-exit 180ms ease-in both;
+  }
+
+  @keyframes ma-loader-sheen {
+    0% {
+      transform: translateX(-110%);
+    }
+    100% {
+      transform: translateX(210%);
+    }
+  }
+
+  .ma-loader-sheen {
+    animation: ma-loader-sheen 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ma-toast-enter,
+    .ma-toast-exit,
+    .ma-loader-sheen {
+      animation: none;
+    }
   }
 }

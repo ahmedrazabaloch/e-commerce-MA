@@ -1,6 +1,6 @@
 # Mehmooda Aftab — Decisions Log
 
-> Last updated: 2026-11-07 (Critical Fixes A+B: country hydration + admin redirect loop)  
+> Last updated: 2026-11-07 (Phase C newsletter subscription — code complete)  
 > **Rule:** Never treat an unapproved proposal as an approved decision.  
 > Separate sections: **Approved** vs **Pending / proposed**.
 
@@ -138,15 +138,19 @@ Until approved: **do not** migrate schema, add routes, or install video tooling.
 - Navbar category labels use moderately increased weight (`font-semibold`).
 - Footer: logo lockup asset only in Phase 2; layout/social/credits completed in Phase 5.
 
-### UI/UX Roadmap Phase 4 — homepage reels carousel (implemented 2026-11-07)
+### UI/UX Roadmap Phase 4 — homepage reels carousel (implemented 2026-11-07; superseded by Phase B)
 
 - Static seven-clip carousel from `public/reels/reel-0N.mp4` only — **no** dashboard reel management in this phase.
-- Vertical ~9:16 cards; heading **Moments from the making** preserved; Phase 1 brand tokens.
-- Active clip autoplays **muted** + `playsInline`; inactive paused; advance on native `ended` (not a short timer); wrap 07→01.
-- Hover on active card / keyboard focus pauses; manual pause stays paused until explicit resume or another slide; visible prev/next/play-pause (not hover-only).
-- `prefers-reduced-motion`: no automatic playback/rotation.
-- Performance: `preload="metadata"` for active+next only; detach distant `src`; no new dependencies; no FFmpeg/transcoding.
-- Out of scope: hero, header/footer, appointments/quotation, product media, Prisma/auth.
+- Original active-only + advance-on-`ended` policy replaced by **Phase B** (below). Assets and heading retained.
+
+### UI/UX Roadmap Phase B — reels carousel redesign (implemented 2026-11-07)
+
+- All seven clips: muted, `playsInline`, `loop`; play simultaneously when section eligible.
+- Carousel motion: independent **5s** timer; pause on hover/focus/lightbox/reduced-motion/off-viewport/hidden tab/user Pause — **never** pause video on hover/focus alone.
+- Lightbox: continuous playback-time sync (separate lightbox `<video>`; strip peers keep playing); accessible dialog (Escape, close, focus restore).
+- Play/Pause controls entire showcase (eligible videos + motion).
+- Visibility: IntersectionObserver + Page Visibility; reduced-motion disables autoplay/auto-advance.
+- No new dependencies; no reel CMS; hero/newsletter/DB/auth untouched.
 
 ### UI/UX Roadmap Phase 5 — footer branding & social (implemented 2026-11-07)
 
@@ -222,9 +226,26 @@ Until approved: **do not** migrate schema, add routes, or install video tooling.
 - Infra redirects (http/www → apex HTTPS) are **operator/edge** work — not modified in app code this phase.
 - Out of scope: GSC/GA4 account creation, Phase 8C, favicon changes, pricing/checkout/auth/migrations, new dependencies.
 
+### UI/UX Roadmap Phase C — newsletter subscription (implemented 2026-11-07; DB + privacy activation pending)
+
+Approved decisions encoded in code:
+
+- Popup delay **10s**; dismiss suppress **30 days** (`ma.newsletter.dismissedAt`); permanent suppress after subscribe (`ma.newsletter.subscribed`).
+- Reuse existing hero photography (`/hero/slide-01-mobile.webp`); no new image pipeline.
+- Statuses **ACTIVE / UNSUBSCRIBED**; unique normalized lowercase email; reactivation on valid re-subscribe and via admin.
+- Duplicate ACTIVE → friendly soft-success (no second row).
+- Welcome acknowledgement email via **existing Nodemailer only**; persist-first; SMTP failure never undoes subscription; **business notify OFF**.
+- Not double-opt-in; no marketing ESP; no bulk campaign composer.
+- Public unsubscribe: unguessable token, **hash-only storage**, no email/id in URL; **GET must not unsubscribe** — explicit confirm required.
+- Admin permission **`admin.newsletter.manage`** — SUPER_ADMIN via seed; STAFF/CUSTOMER no auto-grant.
+- CSV fields: `email,status,subscribedAt,unsubscribedAt,confirmationEmailStatus,source`.
+- Public popup remains **disabled** until client-approved privacy/consent wording and Privacy Policy link are supplied (do not invent legal copy).
+- Additive migration file may be committed; **operator migrate + `db:seed-roles` require separate approval**.
+- Security remediation (2026-11-07): unsubscribe tokens are burned/rotated after successful use (no time-TTL claims); CSV formula neutralization; uniform public subscribe success (no id/outcome leakage) with rate limits before existence lookup; newsletter IP rate limits only when `TRUSTED_PROXY_COUNTRY_MODE` is `cloudflare`|`vercel` (otherwise email-only limits); unsubscribe page sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store, private`.
+
 ### UI / UX redesign roadmap (later phases)
 
-Phases **1–5**, **3.1A–3.1C (code/tooling)**, **6A**, **6B**, **7A+7B (code; DB/seed pending)**, **8A**, and **8B** are landed.  
+Phases **1–5**, **3.1A–3.1C (code/tooling)**, **6A**, **6B**, **7A+7B (code; DB/seed pending)**, **8A**, **8B**, and **Phase C (code; DB/seed/privacy pending)** are landed.  
 Later Phase **8C+** polish still requires explicit approval.
 
 Do not start Phase **8C** without a new approval.  

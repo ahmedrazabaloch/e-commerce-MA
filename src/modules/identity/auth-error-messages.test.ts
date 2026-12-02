@@ -4,6 +4,7 @@ import {
   ACCESS_DENIED_MESSAGE,
   AUTH_UNAVAILABLE_MESSAGE,
   CREDENTIALS_FAILED_MESSAGE,
+  formatAuthLoggerEntry,
   GOOGLE_SIGNIN_FAILED_MESSAGE,
   MAGIC_LINK_FAILED_MESSAGE,
   MAGIC_LINK_INVALID_MESSAGE,
@@ -87,5 +88,45 @@ describe("redactAuthLogMessage", () => {
     expect(redacted).not.toContain("authcode123");
     expect(redacted).not.toContain("gsec");
     expect(redacted).toMatch(/REDACTED/);
+  });
+
+  it("redacts session cookies and compact JWT/JWE strings", () => {
+    const redacted = redactAuthLogMessage(
+      "authjs.session-token=secretcookieval eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIn0.abc.def",
+    );
+    expect(redacted).not.toContain("secretcookieval");
+    expect(redacted).not.toContain("eyJhbGci");
+    expect(redacted).toContain("[REDACTED]");
+    expect(redacted).toContain("[REDACTED_TOKEN]");
+  });
+});
+
+describe("formatAuthLoggerEntry", () => {
+  it("logs unverifiable client JWTSessionError as warn with underlying cause", () => {
+    const jwtError = Object.assign(new Error("Read more at https://errors.authjs.dev#jwtsessionerror"), {
+      name: "JWTSessionError",
+      type: "JWTSessionError",
+      cause: { err: new Error("JWEInvalid: Invalid Compact JWE") },
+    });
+
+    const entry = formatAuthLoggerEntry(jwtError, []);
+    expect(entry.level).toBe("warn");
+    expect(entry.line).toContain("[auth][JWTSessionError]");
+    expect(entry.line).toContain("JWEInvalid: Invalid Compact JWE");
+  });
+
+  it("keeps MissingSecret and adapter/server errors at error level", () => {
+    const missing = Object.assign(new Error("MissingSecret"), {
+      name: "JWTSessionError",
+      type: "JWTSessionError",
+      cause: { err: Object.assign(new Error("Please define a secret."), { name: "MissingSecret" }) },
+    });
+    expect(formatAuthLoggerEntry(missing, []).level).toBe("error");
+
+    const adapter = Object.assign(new Error("Database offline"), {
+      name: "AdapterError",
+      type: "AdapterError",
+    });
+    expect(formatAuthLoggerEntry(adapter, []).level).toBe("error");
   });
 });

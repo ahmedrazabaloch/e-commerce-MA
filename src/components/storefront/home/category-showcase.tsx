@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { EditorialPanel } from "@/components/storefront/editorial-panel";
+import {
+  ComingSoonPanel,
+  toneFromCategoryPanelTone,
+} from "@/components/storefront/coming-soon-panel";
+import { CategoryCardVisual } from "@/components/storefront/home/category-card-visual";
 import { STOREFRONT_CATEGORIES } from "@/modules/storefront/catalog/categories";
 
 export function CategoryShowcase() {
@@ -11,7 +15,7 @@ export function CategoryShowcase() {
     <section className="mx-auto max-w-7xl px-4 py-20 md:px-8 md:py-28">
       <div className="mb-10 flex flex-col gap-3 md:mb-14 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-[0.7rem] tracking-[0.28em] text-stone-500 uppercase">
+          <p className="text-muted-foreground text-[0.7rem] tracking-[0.28em] uppercase">
             Collections
           </p>
           <h2 className="font-display mt-2 text-4xl text-stone-900 md:text-5xl">
@@ -31,13 +35,19 @@ export function CategoryShowcase() {
             className="group animate-in fade-in block duration-700"
             style={{ animationDelay: `${index * 60}ms` }}
           >
-            <EditorialPanel
-              tone={category.panelTone}
-              className="aspect-[3/4] transition-transform duration-500 group-hover:-translate-y-1"
-            >
-              <h3 className="font-display text-2xl">{category.name}</h3>
-              <p className="mt-2 text-xs opacity-75">{category.tagline}</p>
-            </EditorialPanel>
+            {category.image?.srcWebp ? (
+              <CategoryCardVisual category={category} />
+            ) : (
+              <ComingSoonPanel
+                variant="category-card"
+                tone={toneFromCategoryPanelTone(category.panelTone)}
+                categorySlug={category.slug}
+                eyebrow="Coming Soon"
+                heading={category.name}
+                description={category.tagline}
+                className="transition-transform duration-500 group-hover:-translate-y-1"
+              />
+            )}
           </Link>
         ))}
       </div>

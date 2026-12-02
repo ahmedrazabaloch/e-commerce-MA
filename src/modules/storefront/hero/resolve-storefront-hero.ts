@@ -1,5 +1,8 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { getPublishedHeroSlides } from "@/modules/storefront/hero/slide-service";
+import {
+  slideHasBothSlots,
+  toPublicHeroSlide,
+} from "@/modules/storefront/hero/dto";
 import { isHomepageHeroSchemaUnavailable } from "@/modules/storefront/hero/schema-availability";
 import {
   HERO_SLIDES,
@@ -25,7 +28,7 @@ export type StorefrontHeroResolution = {
 };
 
 /**
- * Resolves homepage hero slides for the storefront.
+ * Resolves homepage hero slides for the storefront using a single DB query.
  *
  * Fallback policy:
  * - Schema unavailable → static Phase 3 HERO_SLIDES (schemaReady=false).
@@ -40,10 +43,11 @@ export async function resolveStorefrontHeroSlides(
   prisma: PrismaClient,
 ): Promise<StorefrontHeroResolution> {
   try {
-    const managedCount = await prisma.homepageHeroSlide.count();
-    const published = await getPublishedHeroSlides(prisma);
+    const rows = await prisma.homepageHeroSlide.findMany({
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
 
-    if (managedCount === 0) {
+    if (rows.length === 0) {
       return {
         slides: [...HERO_SLIDES],
         source: "static",
@@ -51,6 +55,11 @@ export async function resolveStorefrontHeroSlides(
         awaitingImport: true,
       };
     }
+
+    const published = rows
+      .filter((row) => row.status === "PUBLISHED" && row.isEnabled)
+      .filter(slideHasBothSlots)
+      .map(toPublicHeroSlide);
 
     return {
       slides: published,

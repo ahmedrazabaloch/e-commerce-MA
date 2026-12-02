@@ -8,7 +8,10 @@ import {
   parseStaffMfaEncryptionKey,
 } from "@/modules/identity/crypto/aes-gcm";
 import { completeStaffMfaLogin } from "@/modules/identity/mfa/complete-staff-mfa";
-import { StaffMfaError } from "@/modules/identity/mfa/staff-mfa";
+import {
+  StaffMfaError,
+  verifyStaffMfaChallenge,
+} from "@/modules/identity/mfa/staff-mfa";
 import { verifyStaffSessionUpgradeToken } from "@/modules/identity/mfa/staff-session-upgrade-token";
 import {
   AuthorizationError,
@@ -202,6 +205,39 @@ describe("staff MFA completion binding", () => {
       where: { id: staff.challengeId },
     });
     expect(challenge?.consumedAt).not.toBeNull();
+  });
+
+  it("keeps the MFA challenge usable after an ordinary invalid TOTP attempt", async () => {
+    const staff = await seedStaffUser();
+
+    await expect(
+      verifyStaffMfaChallenge(prisma, {
+        userId: staff.userId,
+        challengeId: staff.challengeId,
+        totpCode: "000000",
+      }),
+    ).rejects.toBeInstanceOf(StaffMfaError);
+
+    const challengeAfterInvalid = await prisma.mfaChallenge.findUnique({
+      where: { id: staff.challengeId },
+    });
+    expect(challengeAfterInvalid?.consumedAt).toBeNull();
+
+    await completeStaffMfaLogin(
+      prisma,
+      {
+        typ: MFA_PENDING_TYP,
+        userId: staff.userId,
+        challengeId: staff.challengeId,
+      },
+      { backupCode: staff.backupCode },
+      testSecret,
+    );
+
+    const challengeAfterSuccess = await prisma.mfaChallenge.findUnique({
+      where: { id: staff.challengeId },
+    });
+    expect(challengeAfterSuccess?.consumedAt).not.toBeNull();
   });
 
   it("refuses MFA completion after staff profile deactivation", async () => {

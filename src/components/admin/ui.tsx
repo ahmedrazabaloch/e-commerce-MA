@@ -1,4 +1,22 @@
+import Link from "next/link";
+import type { ComponentProps } from "react";
+import {
+  adminButtonClassName,
+  type AdminButtonVariant,
+} from "@/components/admin/admin-button-styles";
+import {
+  adminStatusTone,
+  adminStatusToneClass,
+  humanizeAdminStatusLabel,
+} from "@/components/admin/admin-status";
 import { cn } from "@/lib/utils";
+
+export type { AdminButtonVariant };
+export { adminButtonClassName } from "@/components/admin/admin-button-styles";
+export {
+  humanizeAdminStatusLabel,
+  adminStatusTone,
+} from "@/components/admin/admin-status";
 
 export function AdminPageHeader({
   title,
@@ -50,23 +68,25 @@ export function AdminButton({
   variant = "primary",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "danger" | "ghost";
+  variant?: AdminButtonVariant;
 }) {
   return (
-    <button
-      className={cn(
-        "inline-flex items-center justify-center rounded-sm px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" &&
-          "bg-primary text-primary-foreground hover:opacity-90",
-        variant === "secondary" &&
-          "border-border text-foreground hover:bg-secondary border bg-transparent",
-        variant === "danger" &&
-          "bg-destructive text-primary-foreground hover:opacity-90",
-        variant === "ghost" && "text-foreground hover:bg-secondary/80",
-        className,
-      )}
-      {...props}
-    />
+    <button className={adminButtonClassName(variant, className)} {...props} />
+  );
+}
+
+/**
+ * Link styled identically to AdminButton — use for primary/secondary navigation CTAs.
+ */
+export function AdminLinkButton({
+  className,
+  variant = "primary",
+  ...props
+}: ComponentProps<typeof Link> & {
+  variant?: AdminButtonVariant;
+}) {
+  return (
+    <Link className={adminButtonClassName(variant, className)} {...props} />
   );
 }
 
@@ -95,25 +115,66 @@ export function AdminField({
 export const adminInputClass =
   "border-input bg-background text-foreground focus:border-ring focus:ring-ring/40 w-full rounded-sm border px-3 py-2 text-sm outline-none focus:ring-1";
 
-export function StatusBadge({ status }: { status: string }) {
-  const tone =
-    status === "PUBLISHED" || status === "CONFIRMED" || status === "ACCEPTED"
-      ? "bg-emerald-100 text-emerald-900"
-      : status === "DRAFT" || status === "PENDING"
-        ? "bg-secondary text-foreground"
-        : status === "ARCHIVED" ||
-            status === "REJECTED" ||
-            status === "CANCELLED"
-          ? "bg-muted text-muted-foreground"
-          : "bg-sky-100 text-sky-950";
+export function StatusBadge({
+  status,
+  label,
+}: {
+  /** Machine enum / status code (unchanged). */
+  status: string;
+  /** Optional override; defaults to humanizeAdminStatusLabel(status). */
+  label?: string;
+}) {
+  const tone = adminStatusTone(status);
   return (
     <span
       className={cn(
         "inline-flex rounded-sm px-2 py-0.5 text-xs font-medium tracking-wide",
-        tone,
+        adminStatusToneClass[tone],
       )}
     >
-      {status}
+      {label ?? humanizeAdminStatusLabel(status)}
     </span>
+  );
+}
+
+/** Section chrome for admin detail pages (Phase D1). */
+export function AdminDetailSection({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <AdminPanel className={cn("space-y-4", className)}>
+      <h2 className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">
+        {title}
+      </h2>
+      {children}
+    </AdminPanel>
+  );
+}
+
+/** Labeled field pair for admin detail definition lists. */
+export function AdminDetailField({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <dt className="text-muted-foreground text-[0.65rem] font-medium tracking-[0.12em] uppercase">
+        {label}
+      </dt>
+      <dd className="text-foreground mt-1 text-sm leading-relaxed">
+        {children}
+      </dd>
+    </div>
   );
 }

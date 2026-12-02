@@ -27,6 +27,7 @@ describe("homepage hero slides catalog", () => {
       expect(slide.desktopObjectPosition.length).toBeGreaterThan(0);
       expect(slide.mobileObjectPosition.length).toBeGreaterThan(0);
       expect(slide.alt.length).toBeGreaterThan(10);
+      expect(slide.mobileAlt?.length ?? 0).toBeGreaterThan(10);
     }
   });
 
@@ -86,7 +87,7 @@ describe("homepage hero presentation contracts", () => {
     expect(hero).toContain("HeroCarousel");
     expect(hero).toContain("Clothes made to be loved.");
     expect(hero).toContain("Explore new arrivals");
-    expect(hero).toContain("Visit the atelier");
+    expect(hero).not.toContain("Visit the atelier");
     expect(hero).toContain("animate-in fade-in");
     expect(homePage).toContain("resolveStorefrontHeroSlides");
     expect(resolver).toContain("HERO_SLIDES");
@@ -107,5 +108,55 @@ describe("homepage hero presentation contracts", () => {
     expect(carousel).not.toContain("/hero/slide-01");
     expect(carousel).not.toContain("/hero/slide-02");
     expect(carousel).not.toContain("/hero/slide-03");
+  });
+
+  it("removes full-bleed espresso image veils from the carousel", () => {
+    const carousel = readSrc(
+      "src/components/storefront/home/hero-carousel.tsx",
+    );
+    expect(carousel).not.toContain(
+      "from-brand-espresso/75 via-brand-espresso/45 to-brand-espresso/25",
+    );
+    expect(carousel).not.toContain("bg-brand-espresso/20");
+    expect(carousel).not.toContain("Subtle espresso veil");
+    expect(carousel).not.toContain("bg-gradient-to-r");
+    // Carousel must not reintroduce a full-inset image wash.
+    expect(carousel).not.toMatch(
+      /pointer-events-none absolute inset-0 bg-gradient-to-r/,
+    );
+    expect(carousel).not.toMatch(
+      /bg-brand-espresso\/\d+\s+pointer-events-none absolute inset-0/,
+    );
+  });
+
+  it("keeps hero copy in a compact bottom-left block leaving photography unobstructed", () => {
+    const hero = readSrc("src/components/storefront/home/hero.tsx");
+    const carousel = readSrc(
+      "src/components/storefront/home/hero-carousel.tsx",
+    );
+
+    expect(hero).toContain("Compact bottom-left editorial block");
+    expect(hero).toContain("items-end justify-start");
+    expect(hero).toContain("sm:max-w-[22.5rem]");
+    expect(hero).not.toContain("max-w-xl");
+    expect(hero).toContain("Clothes made to be loved.");
+    expect(hero).toContain("Explore new arrivals");
+    expect(hero).not.toContain("Visit the atelier");
+    expect(hero).toContain("animate-in fade-in");
+
+    // Copy overlay styling lives on Hero, not across the carousel image stack.
+    expect(carousel).not.toContain("Compact bottom-left editorial block");
+    expect(carousel).not.toContain("sm:max-w-[22.5rem]");
+  });
+
+  it("defers inactive slides behind Slide 1 readiness and enforces 24px dot targets", () => {
+    const carousel = readSrc(
+      "src/components/storefront/home/hero-carousel.tsx",
+    );
+    expect(carousel).toContain("!primaryReadyRef.current");
+    expect(carousel).toContain("!primaryReady");
+    expect(carousel).toContain("HERO_MOBILE_MAX_WIDTH_PX");
+    expect(carousel).toContain("slide.mobileAlt");
+    expect(carousel).toContain("min-h-6 min-w-6");
   });
 });

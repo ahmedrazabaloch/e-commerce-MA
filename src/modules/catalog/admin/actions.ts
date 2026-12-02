@@ -51,6 +51,7 @@ import type {
 import { auth } from "@/modules/identity/auth";
 import { AuthorizationError } from "@/modules/identity/rbac/authorize";
 import { consumeRateLimit } from "@/modules/identity/rate-limit";
+import { invalidateStorefrontCatalogCache } from "@/modules/storefront/cache";
 
 async function withCatalogAdminSession<T>(
   run: (
@@ -76,6 +77,9 @@ async function withCatalogAdminSession<T>(
       });
     }
     const data = await run(prisma, claims);
+    if (options?.mutate) {
+      invalidateStorefrontCatalogCache();
+    }
     return catalogAdminOk(data);
   } catch (error: unknown) {
     return mapCatalogAdminError(error);

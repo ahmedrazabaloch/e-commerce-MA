@@ -18,11 +18,11 @@ export function MobileNav({ viewer }: { viewer: StorefrontAuthViewer }) {
     <div className="fixed inset-0 z-50 lg:hidden">
       <button
         type="button"
-        className="absolute inset-0 bg-stone-950/40"
+        className="animate-in fade-in absolute inset-0 bg-stone-950/40 duration-300 ease-out motion-reduce:animate-none"
         aria-label="Close menu overlay"
         onClick={() => setMobileNavOpen(false)}
       />
-      <aside className="animate-in slide-in-from-left bg-background absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col shadow-xl duration-300">
+      <aside className="animate-in slide-in-from-left bg-background absolute inset-y-0 left-0 flex w-[min(100%,22rem)] flex-col shadow-xl duration-300 ease-out motion-reduce:animate-none">
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
           <p className="text-[0.7rem] tracking-[0.28em] text-stone-500 uppercase">
             Menu
@@ -55,7 +55,7 @@ export function MobileNav({ viewer }: { viewer: StorefrontAuthViewer }) {
               viewer={viewer}
               triggerClassName="inline-flex items-center gap-1 text-sm tracking-[0.14em] text-stone-800 uppercase"
               menuClassName="border-border bg-background relative z-10 mt-3 w-full border py-2"
-              linkClassName="hover:bg-secondary block w-full px-4 py-2.5 text-left text-sm tracking-[0.08em] text-stone-700"
+              linkClassName="hover:bg-secondary block w-full px-4 py-2.5 text-left text-sm tracking-[0.08em] text-stone-700 transition-colors duration-200 ease-out motion-reduce:transition-none"
               onNavigate={() => setMobileNavOpen(false)}
             />
           </div>

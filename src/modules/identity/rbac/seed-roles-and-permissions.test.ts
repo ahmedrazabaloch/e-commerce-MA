@@ -60,7 +60,7 @@ describe("seedRolesAndPermissions (isolated PostgreSQL)", () => {
   it("grants SUPER_ADMIN exactly the approved catalog permissions", async () => {
     const result = await seedRolesAndPermissions(prisma);
 
-    expect(APPROVED_PERMISSION_KEYS).toHaveLength(10);
+    expect(APPROVED_PERMISSION_KEYS).toHaveLength(11);
     expect(PERMISSION_CATALOG.map((item) => item.key)).toEqual([
       "admin.access",
       "admin.users.read",
@@ -69,6 +69,7 @@ describe("seedRolesAndPermissions (isolated PostgreSQL)", () => {
       "admin.homepage.manage",
       "admin.appointments.manage",
       "admin.quotations.manage",
+      "admin.newsletter.manage",
       "admin.orders.read",
       "admin.orders.manage",
       "admin.audit.read",
@@ -290,6 +291,49 @@ describe("seedRolesAndPermissions (isolated PostgreSQL)", () => {
       await prisma.rolePermission.count({
         where: {
           permissionId: quotationsManage.id,
+          role: { name: "STAFF" },
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it("grants admin.newsletter.manage to SUPER_ADMIN only and never escalates STAFF", async () => {
+    await seedRolesAndPermissions(prisma);
+
+    const newsletterManage = await prisma.permission.findUniqueOrThrow({
+      where: { key: "admin.newsletter.manage" },
+    });
+
+    const superAdminLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: newsletterManage.id,
+        role: { name: "SUPER_ADMIN" },
+      },
+    });
+    const staffLink = await prisma.rolePermission.findFirst({
+      where: {
+        permissionId: newsletterManage.id,
+        role: { name: "STAFF" },
+      },
+    });
+
+    expect(superAdminLink).not.toBeNull();
+    expect(staffLink).toBeNull();
+
+    await seedRolesAndPermissions(prisma);
+
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: newsletterManage.id,
+          role: { name: "SUPER_ADMIN" },
+        },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.rolePermission.count({
+        where: {
+          permissionId: newsletterManage.id,
           role: { name: "STAFF" },
         },
       }),

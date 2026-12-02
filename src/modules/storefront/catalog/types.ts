@@ -12,6 +12,12 @@ export type StorefrontCategory = {
   href: string;
   /** Editorial tone for empty visual panels — not product photography. */
   panelTone: "ivory" | "sand" | "rose" | "ink" | "sage" | "blush";
+  /** Optional category card photography; falls back to Coming Soon panel when missing or broken. */
+  image?: {
+    srcWebp: string;
+    srcAvif?: string;
+    alt?: string;
+  } | null;
 };
 
 export type StorefrontProductImage = {

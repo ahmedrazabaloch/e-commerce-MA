@@ -20,11 +20,11 @@ export function WishlistDrawer() {
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="absolute inset-0 bg-stone-950/40"
+        className="animate-in fade-in absolute inset-0 bg-stone-950/40 duration-300 ease-out motion-reduce:animate-none"
         aria-label="Close wishlist"
         onClick={() => setWishlistOpen(false)}
       />
-      <aside className="animate-in slide-in-from-right bg-background absolute inset-y-0 right-0 flex w-[min(100%,24rem)] flex-col shadow-xl duration-300">
+      <aside className="animate-in slide-in-from-right bg-background absolute inset-y-0 right-0 flex w-[min(100%,24rem)] flex-col shadow-xl duration-300 ease-out motion-reduce:animate-none">
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
           <h2 className="font-display text-2xl text-stone-900">Wishlist</h2>
           <button
@@ -62,7 +62,7 @@ export function WishlistDrawer() {
           <Link
             href={UTILITY_LINKS.wishlist}
             onClick={() => setWishlistOpen(false)}
-            className="block border border-stone-300 px-4 py-3 text-center text-xs tracking-[0.18em] text-stone-800 uppercase"
+            className="hover:bg-secondary block border border-stone-300 px-4 py-3 text-center text-xs tracking-[0.18em] text-stone-800 uppercase transition-colors duration-200 ease-out motion-reduce:transition-none"
           >
             View wishlist
           </Link>

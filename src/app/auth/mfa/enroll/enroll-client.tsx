@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "@/components/notifications/toast";
 import { confirmStaffMfaEnrollmentAction } from "@/modules/identity/mfa/enroll-staff-mfa-action";
 
 export interface EnrollmentSetupProps {
@@ -42,10 +43,14 @@ export function MfaEnrollClient({
       });
       if (!result.ok) {
         setError(result.error);
+        toast.error(result.error, { id: "auth-mfa-enroll" });
         return;
       }
       setBackupCodes(result.backupCodes);
       setPhase("backup");
+      toast.success("MFA activated. Save your backup codes now.", {
+        id: "auth-mfa-enroll-success",
+      });
     } finally {
       setPending(false);
     }
@@ -134,10 +139,16 @@ export function MfaEnrollClient({
             inputMode="numeric"
             autoComplete="one-time-code"
             required
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "mfa-enroll-error" : undefined}
             disabled={pending}
           />
         </label>
-        {error ? <p className="text-sm text-red-800">{error}</p> : null}
+        {error ? (
+          <p id="mfa-enroll-error" className="text-sm text-red-800">
+            {error}
+          </p>
+        ) : null}
         <button
           type="submit"
           className="bg-stone-900 px-4 py-2 text-sm text-white disabled:bg-stone-400"

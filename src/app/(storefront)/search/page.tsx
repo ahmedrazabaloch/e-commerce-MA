@@ -101,7 +101,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
               <li key={category.slug}>
                 <Link
                   href={category.href}
-                  className="bg-card block border border-stone-200 px-5 py-6 transition-colors hover:border-stone-400"
+                  className="bg-card block border border-stone-200 px-5 py-6 transition-colors duration-200 ease-out hover:border-stone-400 motion-reduce:transition-none"
                 >
                   <p className="font-display text-2xl">{category.name}</p>
                   <p className="mt-2 text-sm text-stone-600">

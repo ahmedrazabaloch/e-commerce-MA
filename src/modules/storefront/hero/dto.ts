@@ -134,7 +134,13 @@ export function toPublicHeroSlide(slide: HomepageHeroSlideRow): HeroSlide {
     id: slide.id,
     alt: slide.alt?.trim() || "Homepage hero image",
     desktopSrc: `/api/media/hero/${slide.id}/desktop/webp?${version}`,
+    desktopAvifSrc: slide.desktopAvifPath
+      ? `/api/media/hero/${slide.id}/desktop/avif?${version}`
+      : null,
     mobileSrc: `/api/media/hero/${slide.id}/mobile/webp?${version}`,
+    mobileAvifSrc: slide.mobileAvifPath
+      ? `/api/media/hero/${slide.id}/mobile/avif?${version}`
+      : null,
     desktopObjectPosition: slide.desktopObjectPosition,
     mobileObjectPosition: slide.mobileObjectPosition,
   };

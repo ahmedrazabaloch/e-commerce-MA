@@ -37,14 +37,13 @@ describe("resolveStorefrontHeroSlides", () => {
   it("falls back to static slides when hero schema is unavailable", async () => {
     const prisma = {
       homepageHeroSlide: {
-        count: vi.fn(async () => {
+        findMany: vi.fn(async () => {
           const error = new Error(
             'Relation "HomepageHeroSlide" does not exist',
           ) as Error & { code?: string };
           error.code = "P2021";
           throw error;
         }),
-        findMany: vi.fn(),
       },
     };
 
@@ -54,13 +53,12 @@ describe("resolveStorefrontHeroSlides", () => {
     expect(resolved.awaitingImport).toBe(true);
     expect(resolved.slides).toHaveLength(HERO_SLIDES.length);
     expect(resolved.slides[0]?.desktopSrc).toBe(HERO_SLIDES[0]?.desktopSrc);
-    expect(prisma.homepageHeroSlide.findMany).not.toHaveBeenCalled();
+    expect(prisma.homepageHeroSlide.findMany).toHaveBeenCalledTimes(1);
   });
 
   it("keeps static slides when schema is ready but the table is empty (pre-import)", async () => {
     const prisma = {
       homepageHeroSlide: {
-        count: vi.fn(async () => 0),
         findMany: vi.fn(async () => []),
       },
     };
@@ -70,13 +68,17 @@ describe("resolveStorefrontHeroSlides", () => {
     expect(resolved.schemaReady).toBe(true);
     expect(resolved.awaitingImport).toBe(true);
     expect(resolved.slides).toEqual([...HERO_SLIDES]);
+    expect(prisma.homepageHeroSlide.findMany).toHaveBeenCalledTimes(1);
   });
 
   it("uses database slides when published rows are present", async () => {
     const prisma = {
       homepageHeroSlide: {
-        count: vi.fn(async () => 1),
-        findMany: vi.fn(async () => [publishedRow()]),
+        findMany: vi.fn(async () => [
+          publishedRow(),
+          publishedRow({ id: `hero_${"d".repeat(32)}`, status: "DRAFT" }),
+          publishedRow({ id: `hero_${"e".repeat(32)}`, isEnabled: false }),
+        ]),
       },
     };
 
@@ -91,8 +93,10 @@ describe("resolveStorefrontHeroSlides", () => {
   it("returns an empty slide list when managed rows exist but none are published/enabled", async () => {
     const prisma = {
       homepageHeroSlide: {
-        count: vi.fn(async () => 3),
-        findMany: vi.fn(async () => []),
+        findMany: vi.fn(async () => [
+          publishedRow({ status: "DRAFT" }),
+          publishedRow({ id: `hero_${"d".repeat(32)}`, isEnabled: false }),
+        ]),
       },
     };
 
@@ -106,10 +110,9 @@ describe("resolveStorefrontHeroSlides", () => {
   it("rethrows unexpected database errors instead of masking them", async () => {
     const prisma = {
       homepageHeroSlide: {
-        count: vi.fn(async () => {
+        findMany: vi.fn(async () => {
           throw new Error("connection refused");
         }),
-        findMany: vi.fn(),
       },
     };
 

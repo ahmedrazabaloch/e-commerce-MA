@@ -1,23 +1,23 @@
-import Link from "next/link";
 import { FabricForm } from "@/components/admin/fabric-form";
-import { AdminPageHeader, AdminPanel } from "@/components/admin/ui";
+import {
+  AdminLinkButton,
+  AdminPageHeader,
+  AdminPanel,
+} from "@/components/admin/ui";
 import { requireAdminCatalogPageAccess } from "@/modules/catalog/admin/page-access";
 
 export default async function AdminNewFabricPage() {
   await requireAdminCatalogPageAccess("/admin/fabrics/new");
 
   return (
-    <div>
+    <div className="space-y-6 pb-6">
       <AdminPageHeader
         title="New fabric code"
-        description="Codes are case-sensitive uniqueness keys in the catalog."
+        description="Codes are distinct and preserved exactly (for example, Noor and Nur stay different). Activation is managed after create from the fabric codes list or edit page."
         actions={
-          <Link
-            href="/admin/fabrics"
-            className="text-sm text-stone-600 hover:underline"
-          >
+          <AdminLinkButton href="/admin/fabrics" variant="secondary">
             Back to fabric codes
-          </Link>
+          </AdminLinkButton>
         }
       />
       <AdminPanel>

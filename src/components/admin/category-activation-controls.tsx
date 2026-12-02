@@ -3,11 +3,15 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  notifyAdminMutationFailure,
+  notifyAdminMutationSuccess,
+} from "@/components/admin/admin-mutation-toast";
+import { AdminButton } from "@/components/admin/ui";
+import {
   activateCategoryAdminAction,
   deactivateCategoryAdminAction,
 } from "@/modules/catalog/admin/actions";
 import type { CatalogCategoryDto } from "@/modules/catalog/types";
-import { AdminButton } from "@/components/admin/ui";
 
 export function CategoryActivationControls({
   category,
@@ -21,13 +25,21 @@ export function CategoryActivationControls({
   function toggle() {
     setError(null);
     startTransition(async () => {
-      const result = category.isActive
+      const deactivating = category.isActive;
+      const result = deactivating
         ? await deactivateCategoryAdminAction(category.id)
         : await activateCategoryAdminAction(category.id);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, {
+          id: "admin-category-activation",
+        });
         setError(result.error);
         return;
       }
+      notifyAdminMutationSuccess(
+        deactivating ? "Category deactivated." : "Category activated.",
+        { id: `admin-category-activation-${category.id}` },
+      );
       router.refresh();
     });
   }
@@ -43,7 +55,7 @@ export function CategoryActivationControls({
         {category.isActive ? "Deactivate" : "Activate"}
       </AdminButton>
       {error ? (
-        <p className="text-xs text-rose-800" role="alert">
+        <p className="text-xs text-rose-800" aria-hidden="true">
           {error}
         </p>
       ) : null}

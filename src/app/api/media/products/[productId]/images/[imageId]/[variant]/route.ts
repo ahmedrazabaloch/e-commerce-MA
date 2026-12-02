@@ -35,7 +35,7 @@ export async function GET(_request: Request, context: RouteContext) {
       imageId,
       variant,
       allowPrivate: false,
-      cacheControl: "public, max-age=60, stale-while-revalidate=30",
+      cacheControl: "public, max-age=30, must-revalidate",
     });
   } catch (error: unknown) {
     if (error instanceof CatalogDomainError && error.code === "NOT_FOUND") {

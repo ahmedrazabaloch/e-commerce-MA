@@ -5,12 +5,8 @@ import { authorizeCatalogAdmin } from "@/modules/catalog/admin/authorize-catalog
 import { sessionClaimsFromAuthSession } from "@/modules/catalog/admin/session-claims";
 import { auth } from "@/modules/identity/auth";
 import { MFA_PENDING_TYP } from "@/modules/identity/constants";
-import { buildStaffAccessDeniedLoginPath } from "@/modules/identity/auth-redirect";
-import {
-  AuthorizationError,
-  type SessionClaims,
-} from "@/modules/identity/rbac/authorize";
-import { SessionControlError } from "@/modules/identity/session/session-control";
+import { redirectForAdminSectionAccessFailure } from "@/modules/identity/rbac/admin-access-recovery";
+import type { SessionClaims } from "@/modules/identity/rbac/authorize";
 
 export type AdminCatalogPageContext = {
   prisma: PrismaClient;
@@ -19,7 +15,7 @@ export type AdminCatalogPageContext = {
 };
 
 /**
- * Server-only page guard for /admin routes.
+ * Server-only page guard for /admin catalog routes.
  * Verifies Auth.js session, STAFF control, active profile, verified MFA,
  * and admin.catalog.manage. Does not rely on middleware.
  */
@@ -43,12 +39,6 @@ export async function requireAdminCatalogPageAccess(
     const { actorUserId } = await authorizeCatalogAdmin(prisma, claims);
     return { prisma, claims, actorUserId };
   } catch (error: unknown) {
-    if (
-      error instanceof AuthorizationError ||
-      error instanceof SessionControlError
-    ) {
-      redirect(buildStaffAccessDeniedLoginPath());
-    }
-    throw error;
+    redirectForAdminSectionAccessFailure(error);
   }
 }

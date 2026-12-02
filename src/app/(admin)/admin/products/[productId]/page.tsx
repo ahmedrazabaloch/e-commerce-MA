@@ -4,9 +4,12 @@ import { ProductImageManager } from "@/components/admin/product-image-manager";
 import { ProductLifecycleControls } from "@/components/admin/product-lifecycle-controls";
 import { RelatedProductsForm } from "@/components/admin/related-products-form";
 import {
+  AdminDetailField,
+  AdminDetailSection,
+  AdminLinkButton,
   AdminPageHeader,
-  AdminPanel,
   StatusBadge,
+  humanizeAdminStatusLabel,
 } from "@/components/admin/ui";
 import { formatPkrFromPaisa } from "@/modules/catalog/admin/format-price";
 import { adminListProductImages } from "@/modules/catalog/admin/image-operations";
@@ -50,136 +53,128 @@ export default async function AdminProductDetailPage({
     product.relatedProductIds.includes(item.id),
   );
 
+  const pricingDisplay =
+    product.pricingKind === "QUOTATION"
+      ? "Quotation on request"
+      : formatPkrFromPaisa(product.pricePaisa);
+
   return (
-    <div>
+    <div className="space-y-6">
       <AdminPageHeader
         title={product.name}
-        description={`Slug ${product.slug}`}
+        description={`Slug · ${product.slug}`}
         actions={
           <>
-            <Link
-              href={`/admin/products/${product.id}/edit`}
-              className="bg-primary text-primary-foreground inline-flex rounded-sm px-3.5 py-2 text-sm hover:opacity-90"
-            >
-              Edit
-            </Link>
-            <Link
-              href="/admin/products"
-              className="border-border text-foreground hover:bg-secondary inline-flex rounded-sm border px-3.5 py-2 text-sm"
-            >
+            <AdminLinkButton href={`/admin/products/${product.id}/edit`}>
+              Edit Product Details
+            </AdminLinkButton>
+            <AdminLinkButton href="/admin/products" variant="secondary">
               Back
-            </Link>
+            </AdminLinkButton>
           </>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <AdminPanel>
-          <div className="mb-8">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.9fr)] lg:items-start">
+        <div className="space-y-4">
+          <AdminDetailSection title="Media">
             <ProductImageManager
               productId={product.id}
               initialImages={images}
             />
-          </div>
+          </AdminDetailSection>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusBadge status={product.status} />
-            <span className="text-sm text-stone-600">
-              {product.availability.replaceAll("_", " ")}
-            </span>
-          </div>
-
-          <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs tracking-[0.14em] text-stone-500 uppercase">
-                Pricing
-              </dt>
-              <dd className="mt-1 text-stone-900">
-                {product.pricingKind === "QUOTATION"
-                  ? "Quotation on request"
-                  : formatPkrFromPaisa(product.pricePaisa)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs tracking-[0.14em] text-stone-500 uppercase">
-                Sizes
-              </dt>
-              <dd className="mt-1 text-stone-900">
-                {product.sizes.length > 0 ? product.sizes.join(", ") : "—"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs tracking-[0.14em] text-stone-500 uppercase">
-                Description
-              </dt>
-              <dd className="mt-1 whitespace-pre-wrap text-stone-800">
-                {product.description}
-              </dd>
-            </div>
-            {product.specifications ? (
-              <div className="sm:col-span-2">
-                <dt className="text-xs tracking-[0.14em] text-stone-500 uppercase">
-                  Specifications
-                </dt>
-                <dd className="mt-1 whitespace-pre-wrap text-stone-800">
-                  {product.specifications}
-                </dd>
+          <AdminDetailSection title="Status">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={product.status} />
+                <StatusBadge status={product.availability} />
+                <span className="text-muted-foreground text-sm">
+                  {humanizeAdminStatusLabel(product.pricingKind)} pricing
+                </span>
               </div>
-            ) : null}
-            <div>
-              <dt className="text-xs tracking-[0.14em] text-stone-500 uppercase">
-                SEO title
-              </dt>
-              <dd className="mt-1 text-stone-800">{product.seoTitle ?? "—"}</dd>
+              <AdminLinkButton
+                href={`/admin/products/${product.id}/edit`}
+                className="shrink-0"
+              >
+                Edit Product Details
+              </AdminLinkButton>
             </div>
-            <div>
-              <dt className="text-xs tracking-[0.14em] text-stone-500 uppercase">
-                SEO description
-              </dt>
-              <dd className="mt-1 text-stone-800">
-                {product.seoDescription ?? "—"}
-              </dd>
-            </div>
-          </dl>
+            <p className="text-muted-foreground text-sm">
+              Catalog fields below are read-only on this page. Use Edit Product
+              Details to change title, description, pricing, and other metadata.
+            </p>
+          </AdminDetailSection>
 
-          {related.length > 0 ? (
-            <div className="mt-8">
-              <h2 className="font-display text-2xl text-stone-900">Related</h2>
-              <ul className="mt-3 space-y-2 text-sm">
+          <AdminDetailSection title="Catalog">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <AdminDetailField label="Pricing">
+                {pricingDisplay}
+              </AdminDetailField>
+              <AdminDetailField label="Sizes">
+                {product.sizes.length > 0 ? product.sizes.join(", ") : "—"}
+              </AdminDetailField>
+              <AdminDetailField label="Description" className="sm:col-span-2">
+                <span className="whitespace-pre-wrap">
+                  {product.description}
+                </span>
+              </AdminDetailField>
+              <AdminDetailField
+                label="Specifications"
+                className="sm:col-span-2"
+              >
+                <span className="whitespace-pre-wrap">
+                  {product.specifications?.trim() || "—"}
+                </span>
+              </AdminDetailField>
+            </dl>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="SEO">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <AdminDetailField label="SEO title">
+                {product.seoTitle ?? "—"}
+              </AdminDetailField>
+              <AdminDetailField label="SEO description">
+                {product.seoDescription ?? "—"}
+              </AdminDetailField>
+            </dl>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Related products">
+            {related.length > 0 ? (
+              <ul className="space-y-2 text-sm">
                 {related.map((item) => (
                   <li key={item.id}>
                     <Link
                       href={`/admin/products/${item.id}`}
-                      className="text-stone-800 hover:underline"
+                      className="text-foreground hover:underline"
                     >
                       {item.name}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
-          ) : null}
-        </AdminPanel>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                No related products linked yet. Use the panel on the right to
+                manage relationships.
+              </p>
+            )}
+          </AdminDetailSection>
+        </div>
 
-        <div className="space-y-6">
-          <AdminPanel>
-            <h2 className="font-display text-2xl text-stone-900">Lifecycle</h2>
-            <p className="mt-2 text-sm text-stone-600">
+        <div className="space-y-4 lg:sticky lg:top-16 lg:self-start">
+          <AdminDetailSection title="Lifecycle">
+            <p className="text-muted-foreground text-sm">
               Status changes only through these actions — not the edit form.
             </p>
-            <div className="mt-4">
-              <ProductLifecycleControls product={product} />
-            </div>
-          </AdminPanel>
+            <ProductLifecycleControls product={product} />
+          </AdminDetailSection>
 
-          <AdminPanel>
-            <h2 className="font-display text-2xl text-stone-900">
-              Related products
-            </h2>
-            <div className="mt-4">
-              <RelatedProductsForm product={product} options={relatedOptions} />
-            </div>
-          </AdminPanel>
+          <AdminDetailSection title="Manage related">
+            <RelatedProductsForm product={product} options={relatedOptions} />
+          </AdminDetailSection>
         </div>
       </div>
     </div>

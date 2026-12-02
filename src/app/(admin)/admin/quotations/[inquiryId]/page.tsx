@@ -1,7 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { QuotationStatusActions } from "@/components/admin/quotation-status-actions";
 import {
+  AdminDetailField,
+  AdminDetailSection,
+  AdminLinkButton,
   AdminPageHeader,
   AdminPanel,
   StatusBadge,
@@ -15,6 +17,27 @@ type PageProps = {
   params: Promise<{ inquiryId: string }>;
 };
 
+function EmailDeliveryField({
+  label,
+  status,
+  errorCode,
+}: {
+  label: string;
+  status: string;
+  errorCode: string | null;
+}) {
+  return (
+    <AdminDetailField label={label}>
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={status} />
+        {errorCode ? (
+          <span className="text-muted-foreground text-xs">({errorCode})</span>
+        ) : null}
+      </div>
+    </AdminDetailField>
+  );
+}
+
 export default async function AdminQuotationDetailPage({ params }: PageProps) {
   const { inquiryId } = await params;
   const { prisma, claims } = await requireAdminQuotationsPageAccess(
@@ -27,19 +50,23 @@ export default async function AdminQuotationDetailPage({ params }: PageProps) {
   } catch (error: unknown) {
     if (isQuotationSchemaUnavailable(error)) {
       return (
-        <div>
-          <AdminPageHeader title="Quotation" />
+        <div className="space-y-6">
+          <AdminPageHeader
+            title="Quotation"
+            actions={
+              <AdminLinkButton href="/admin/quotations" variant="secondary">
+                Back to quotations
+              </AdminLinkButton>
+            }
+          />
           <AdminPanel>
-            <p className="text-sm">
+            <p className="text-foreground text-sm font-medium">
+              Database activation pending
+            </p>
+            <p className="text-muted-foreground mt-2 text-sm">
               Quotation tables are not available yet. Apply the Phase 7
               migration before opening inquiry details.
             </p>
-            <Link
-              href="/admin/quotations"
-              className="text-foreground mt-4 inline-block text-sm underline-offset-2 hover:underline"
-            >
-              Back to quotations
-            </Link>
           </AdminPanel>
         </div>
       );
@@ -55,126 +82,109 @@ export default async function AdminQuotationDetailPage({ params }: PageProps) {
     .join(" · ");
 
   return (
-    <div>
+    <div className="space-y-6">
       <AdminPageHeader
         title={inquiry.customerName}
-        description={`Inquiry ${inquiry.id}`}
+        description={`Quotation inquiry · ${inquiry.id}`}
         actions={
-          <Link
-            href="/admin/quotations"
-            className="border-border text-foreground hover:bg-secondary rounded-sm border px-3.5 py-2 text-sm"
-          >
+          <AdminLinkButton href="/admin/quotations" variant="secondary">
             Back to list
-          </Link>
+          </AdminLinkButton>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <AdminPanel>
-          <div className="mb-4 flex items-center gap-3">
-            <StatusBadge status={inquiry.status} />
-            <span className="text-muted-foreground text-sm">
-              {inquiry.statusLabel}
-            </span>
-          </div>
-
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">Email</dt>
-              <dd className="text-foreground mt-1">{inquiry.email}</dd>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.9fr)] lg:items-start">
+        <div className="space-y-4">
+          <AdminDetailSection title="Status">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={inquiry.status} />
+              <span className="text-muted-foreground text-sm">
+                {inquiry.statusLabel}
+              </span>
             </div>
-            <div>
-              <dt className="text-muted-foreground">Phone</dt>
-              <dd className="text-foreground mt-1">{inquiry.phone}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Product</dt>
-              <dd className="text-foreground mt-1">{inquiry.productName}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Slug</dt>
-              <dd className="text-foreground mt-1">{inquiry.productSlug}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Size</dt>
-              <dd className="text-foreground mt-1">
-                {inquiry.selectedSize ?? "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Fabric</dt>
-              <dd className="text-foreground mt-1">{fabricLine || "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Submitted</dt>
-              <dd className="text-foreground mt-1">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <AdminDetailField label="Submitted">
                 {new Date(inquiry.createdAt).toLocaleString()}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Reviewed</dt>
-              <dd className="text-foreground mt-1">
+              </AdminDetailField>
+              <AdminDetailField label="Reviewed">
                 {inquiry.reviewedAt
                   ? new Date(inquiry.reviewedAt).toLocaleString()
                   : "—"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">Customer message</dt>
-              <dd className="text-foreground mt-1 whitespace-pre-wrap">
-                {inquiry.message?.trim() || "—"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">
-                Customer-visible response
-              </dt>
-              <dd className="text-foreground mt-1 whitespace-pre-wrap">
-                {inquiry.adminResponse?.trim() || "—"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">Internal admin note</dt>
-              <dd className="text-foreground mt-1 whitespace-pre-wrap">
-                {inquiry.adminNote?.trim() || "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Ack email</dt>
-              <dd className="text-foreground mt-1">
-                {inquiry.customerAckEmailStatus}
-                {inquiry.customerAckEmailErrorCode
-                  ? ` (${inquiry.customerAckEmailErrorCode})`
-                  : ""}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Business notify</dt>
-              <dd className="text-foreground mt-1">
-                {inquiry.businessNotifyEmailStatus}
-                {inquiry.businessNotifyEmailErrorCode
-                  ? ` (${inquiry.businessNotifyEmailErrorCode})`
-                  : ""}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Status email</dt>
-              <dd className="text-foreground mt-1">
-                {inquiry.statusNotifyEmailStatus}
-                {inquiry.statusNotifyEmailErrorCode
-                  ? ` (${inquiry.statusNotifyEmailErrorCode})`
-                  : ""}
-              </dd>
-            </div>
-          </dl>
-        </AdminPanel>
+              </AdminDetailField>
+            </dl>
+          </AdminDetailSection>
 
-        <AdminPanel>
-          <h2 className="text-foreground mb-3 text-sm font-medium tracking-wide uppercase">
-            Status actions
-          </h2>
+          <AdminDetailSection title="Customer">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <AdminDetailField label="Email">{inquiry.email}</AdminDetailField>
+              <AdminDetailField label="Phone">{inquiry.phone}</AdminDetailField>
+            </dl>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Product">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <AdminDetailField label="Product">
+                {inquiry.productName}
+              </AdminDetailField>
+              <AdminDetailField label="Slug">
+                {inquiry.productSlug}
+              </AdminDetailField>
+              <AdminDetailField label="Size">
+                {inquiry.selectedSize ?? "—"}
+              </AdminDetailField>
+              <AdminDetailField label="Fabric">
+                {fabricLine || "—"}
+              </AdminDetailField>
+            </dl>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Messages">
+            <dl className="grid gap-4">
+              <AdminDetailField label="Customer message">
+                <span className="whitespace-pre-wrap">
+                  {inquiry.message?.trim() || "—"}
+                </span>
+              </AdminDetailField>
+              <AdminDetailField label="Customer-visible response">
+                <span className="whitespace-pre-wrap">
+                  {inquiry.adminResponse?.trim() || "—"}
+                </span>
+              </AdminDetailField>
+              <AdminDetailField label="Internal admin note">
+                <span className="whitespace-pre-wrap">
+                  {inquiry.adminNote?.trim() || "—"}
+                </span>
+              </AdminDetailField>
+            </dl>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Email delivery">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <EmailDeliveryField
+                label="Customer acknowledgement"
+                status={inquiry.customerAckEmailStatus}
+                errorCode={inquiry.customerAckEmailErrorCode}
+              />
+              <EmailDeliveryField
+                label="Business notify"
+                status={inquiry.businessNotifyEmailStatus}
+                errorCode={inquiry.businessNotifyEmailErrorCode}
+              />
+              <EmailDeliveryField
+                label="Status notification"
+                status={inquiry.statusNotifyEmailStatus}
+                errorCode={inquiry.statusNotifyEmailErrorCode}
+              />
+            </dl>
+          </AdminDetailSection>
+        </div>
+
+        <AdminDetailSection
+          title="Actions"
+          className="lg:sticky lg:top-16 lg:self-start"
+        >
           <QuotationStatusActions inquiry={inquiry} />
-        </AdminPanel>
+        </AdminDetailSection>
       </div>
     </div>
   );

@@ -291,7 +291,9 @@ export async function uploadOrReplaceHeroSlot(
   await assertMediaDiskSpace(input.bytes.byteLength);
 
   const mime = await detectAllowedHeroImageMime(input.bytes);
-  const processed = await processHeroImageBuffer(input.bytes);
+  const processed = await processHeroImageBuffer(input.bytes, {
+    slot: input.slot,
+  });
   const version = mediaVersionFromChecksum(processed.checksum);
 
   type Commit = {

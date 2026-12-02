@@ -5,6 +5,7 @@ import { sessionClaimsFromAuthSession } from "@/modules/catalog/admin/session-cl
 import { auth } from "@/modules/identity/auth";
 import { AuthorizationError } from "@/modules/identity/rbac/authorize";
 import { consumeRateLimit } from "@/modules/identity/rate-limit";
+import { invalidateStorefrontHeroCache } from "@/modules/storefront/cache";
 import { authorizeHomepageAdmin } from "@/modules/storefront/hero/authorize-homepage-admin";
 import {
   HERO_IMAGE_MAX_BYTES,
@@ -52,6 +53,9 @@ async function withHomepageAdminSession<T>(
       });
     }
     const data = await run(prisma, claims);
+    if (options?.mutate) {
+      invalidateStorefrontHeroCache();
+    }
     return homepageAdminOk(data);
   } catch (error: unknown) {
     return mapHomepageAdminError(error);

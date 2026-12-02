@@ -2,7 +2,8 @@
  * Homepage reel showcase catalog.
  *
  * Phase 4: static files under `public/reels/`.
- * Presentation lives in the reel carousel — keep this module data-only.
+ * Phase B redesign: simultaneous muted looping playback + timed carousel motion
+ * live in the reel carousel — keep this module data-only.
  */
 
 export type ReelSlide = {
@@ -11,6 +12,9 @@ export type ReelSlide = {
   /** Accessible name for the clip (no decorative marketing copy required). */
   label: string;
 };
+
+/** Independent carousel movement interval (video loops are separate). */
+export const REEL_AUTOPLAY_MS = 5000;
 
 export const REEL_SLIDES: readonly ReelSlide[] = [
   {
@@ -59,12 +63,8 @@ export function reelSlideIndex(
   return (((current + delta) % length) + length) % length;
 }
 
-/** Indices that should keep a media element attached (active + next). */
-export function reelHotIndexes(
-  activeIndex: number,
-  length: number,
-): ReadonlySet<number> {
+/** All reel indices remain media-attached while the showcase is eligible. */
+export function reelAllIndexes(length: number): ReadonlySet<number> {
   if (length <= 0) return new Set();
-  const next = reelSlideIndex(activeIndex, 1, length);
-  return new Set([activeIndex, next]);
+  return new Set(Array.from({ length }, (_, index) => index));
 }

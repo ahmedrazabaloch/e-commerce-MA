@@ -4,8 +4,14 @@ import {
   HERO_IMAGE_MAX_DIMENSION,
   HERO_IMAGE_MAX_PIXELS,
   HERO_IMAGE_MIN_DIMENSION,
+  type HeroImageSlot,
 } from "@/modules/storefront/hero/constants";
 import { HeroDomainError } from "@/modules/storefront/hero/errors";
+
+export const HERO_SLOT_MAX_WIDTH: Record<HeroImageSlot, number> = {
+  desktop: 1920,
+  mobile: 1080,
+};
 
 export type ProcessedHeroImage = {
   width: number;
@@ -42,11 +48,39 @@ function assertSafeDimensions(width: number, height: number): void {
 }
 
 /**
- * Validates decoded hero image metadata and generates WebP + AVIF variants.
+ * Resizes an image pipeline proportionally to fit the responsive viewport cap
+ * without upscaling small inputs, then encodes to WebP or AVIF.
+ */
+export async function encodeResponsiveHeroVariant(
+  input: Buffer | string,
+  slot: HeroImageSlot,
+  format: "webp" | "avif",
+): Promise<Buffer> {
+  const maxWidth = HERO_SLOT_MAX_WIDTH[slot];
+  const pipeline = sharp(input, {
+    limitInputPixels: HERO_IMAGE_MAX_PIXELS,
+    sequentialRead: true,
+  })
+    .rotate()
+    .resize({
+      width: maxWidth,
+      height: 1920,
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+
+  return format === "webp"
+    ? pipeline.webp({ quality: 80, effort: 4 }).toBuffer()
+    : pipeline.avif({ quality: 52, effort: 4 }).toBuffer();
+}
+
+/**
+ * Validates decoded hero image metadata and generates responsive WebP + AVIF variants.
  * Does not modify the product image processing module.
  */
 export async function processHeroImageBuffer(
   original: Buffer,
+  options?: { slot?: HeroImageSlot },
 ): Promise<ProcessedHeroImage> {
   let metadata;
   try {
@@ -65,16 +99,13 @@ export async function processHeroImageBuffer(
   const height = metadata.height ?? 0;
   assertSafeDimensions(width, height);
 
-  const pipeline = sharp(original, {
-    limitInputPixels: HERO_IMAGE_MAX_PIXELS,
-    sequentialRead: true,
-  }).rotate();
+  const slot = options?.slot ?? "desktop";
 
   let webp: Buffer;
   let avif: Buffer;
   try {
-    webp = await pipeline.clone().webp({ quality: 82, effort: 4 }).toBuffer();
-    avif = await pipeline.clone().avif({ quality: 55, effort: 4 }).toBuffer();
+    webp = await encodeResponsiveHeroVariant(original, slot, "webp");
+    avif = await encodeResponsiveHeroVariant(original, slot, "avif");
   } catch {
     throw new HeroDomainError(
       "VALIDATION",

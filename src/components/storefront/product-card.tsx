@@ -72,13 +72,13 @@ export function ProductCard({ product, className }: ProductCardProps) {
           {product.name}
         </Link>
         {product.fabric ? (
-          <p className="text-xs tracking-wide text-stone-500 uppercase">
+          <p className="text-muted-foreground text-xs tracking-wide uppercase">
             {product.fabric}
           </p>
         ) : null}
         <p className="text-sm text-stone-700">{priceLabel}</p>
         {product.isDemoFixture ? (
-          <p className="text-[0.65rem] tracking-[0.18em] text-amber-800/80 uppercase">
+          <p className="text-[0.65rem] tracking-[0.18em] text-amber-900 uppercase">
             Demo fixture
           </p>
         ) : null}

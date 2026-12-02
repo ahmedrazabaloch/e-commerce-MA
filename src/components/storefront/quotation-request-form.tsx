@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition, type FormEvent } from "react";
+import { toast } from "@/components/notifications/toast";
 import {
   QUOTATION_MESSAGE_MAX,
   QUOTATION_SUCCESS_MESSAGE,
@@ -39,6 +40,9 @@ function createIdempotencyKey(): string {
 const fieldClassName =
   "border border-[var(--input)] bg-[var(--background)] px-3 py-2.5 text-sm text-[var(--foreground)] outline-none transition-[border-color] focus:border-[var(--ring)]";
 
+const STOREFRONT_VALIDATION_SUMMARY =
+  "Please review the required fields and try again.";
+
 type Props = {
   product: QuotationRequestFormProduct;
 };
@@ -48,7 +52,9 @@ export function QuotationRequestForm({ product }: Props) {
   const [values, setValues] = useState<FormValues>(EMPTY_VALUES);
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
   const [error, setError] = useState<string | null>(null);
+  const [errorFromToast, setErrorFromToast] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
+  const [successFromToast, setSuccessFromToast] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const fabricLine = [product.fabric, product.clothCode]
@@ -64,8 +70,11 @@ export function QuotationRequestForm({ product }: Props) {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     setError(null);
+    setErrorFromToast(false);
     setSuccess(null);
+    setSuccessFromToast(false);
 
     const formData = new FormData(event.currentTarget);
     formData.set("idempotencyKey", idempotencyKey);
@@ -79,10 +88,31 @@ export function QuotationRequestForm({ product }: Props) {
     startTransition(async () => {
       const result = await submitQuotationInquiryAction(formData);
       if (!result.ok) {
-        setError(result.error);
+        if (result.code === "RATE_LIMITED") {
+          toast.warning(result.error, {
+            id: "storefront-quotation-rate-limit",
+          });
+          setError(result.error);
+        } else if (result.code === "VALIDATION") {
+          toast.error(STOREFRONT_VALIDATION_SUMMARY, {
+            id: "storefront-quotation-submit",
+          });
+          setError(STOREFRONT_VALIDATION_SUMMARY);
+        } else {
+          toast.error(result.error, {
+            id: "storefront-quotation-submit",
+          });
+          setError(result.error);
+        }
+        setErrorFromToast(true);
         return;
       }
-      setSuccess(result.message || QUOTATION_SUCCESS_MESSAGE);
+      const message = result.message || QUOTATION_SUCCESS_MESSAGE;
+      toast.success(message, {
+        id: `storefront-quotation-submit-${result.inquiryId}`,
+      });
+      setSuccess(message);
+      setSuccessFromToast(true);
       setValues(EMPTY_VALUES);
       setIdempotencyKey(createIdempotencyKey());
     });
@@ -137,7 +167,8 @@ export function QuotationRequestForm({ product }: Props) {
       >
         {success ? (
           <div
-            role="status"
+            role={successFromToast ? undefined : "status"}
+            aria-hidden={successFromToast ? true : undefined}
             className="border border-[var(--border)] bg-[var(--secondary)] px-4 py-3 text-sm text-[var(--foreground)]"
           >
             {success}
@@ -146,7 +177,8 @@ export function QuotationRequestForm({ product }: Props) {
 
         {error ? (
           <div
-            role="alert"
+            role={errorFromToast ? undefined : "alert"}
+            aria-hidden={errorFromToast ? true : undefined}
             className="border border-[var(--destructive)]/40 bg-[var(--background)] px-4 py-3 text-sm text-[var(--destructive)]"
           >
             {error}

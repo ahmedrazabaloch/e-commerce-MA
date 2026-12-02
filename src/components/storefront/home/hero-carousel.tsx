@@ -3,13 +3,12 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, deterministicDomId } from "@/lib/utils";
 import {
   HERO_AUTOPLAY_MS,
   HERO_MOBILE_MAX_WIDTH_PX,
@@ -27,44 +26,68 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function isMobileViewport(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia(`(max-width: ${HERO_MOBILE_MAX_WIDTH_PX}px)`)
-    .matches;
-}
-
-function preloadSlide(slide: HeroSlide): void {
+function markHeroPrimaryReady(): void {
   if (typeof window === "undefined") return;
-  const src = isMobileViewport() ? slide.mobileSrc : slide.desktopSrc;
-  const image = new window.Image();
-  image.decoding = "async";
-  image.src = src;
+  (window as Window & { __maHeroPrimaryReady?: boolean }).__maHeroPrimaryReady =
+    true;
+  window.dispatchEvent(new CustomEvent("ma:hero-primary-ready"));
 }
 
 export function HeroCarousel({ slides, children }: HeroCarouselProps) {
-  const labelId = useId();
+  const labelId = deterministicDomId(
+    "hero-carousel-label",
+    slides.map((slide) => slide.id).join("|") || "empty",
+  );
   const rootRef = useRef<HTMLElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const prepareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pausedRef = useRef(false);
   const reducedMotionRef = useRef(false);
+  const primaryReadyRef = useRef(slides.length === 0);
   const [activeIndex, setActiveIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [primaryReady, setPrimaryReady] = useState(slides.length === 0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  // Mount only the active slide at SSR/initial hydration to protect Hero LCP.
   const [mountedIndexes, setMountedIndexes] = useState<ReadonlySet<number>>(
-    () => new Set(slides.length > 0 ? [0, slides.length > 1 ? 1 : 0] : []),
+    () => new Set(slides.length > 0 ? [0] : []),
   );
 
   const slideCount = slides.length;
+
+  const handlePrimaryReady = useCallback(() => {
+    markHeroPrimaryReady();
+    if (!primaryReadyRef.current) {
+      primaryReadyRef.current = true;
+      setPrimaryReady(true);
+    }
+  }, []);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
+    if (prepareTimerRef.current !== null) {
+      clearTimeout(prepareTimerRef.current);
+      prepareTimerRef.current = null;
+    }
+  }, []);
+
+  const mountSlideIndex = useCallback((index: number) => {
+    setMountedIndexes((prev) => {
+      if (prev.has(index)) return prev;
+      const nextSet = new Set(prev);
+      nextSet.add(index);
+      return nextSet;
+    });
   }, []);
 
   const startTimer = useCallback(() => {
     clearTimer();
     if (
+      !primaryReadyRef.current ||
       pausedRef.current ||
       reducedMotionRef.current ||
       slideCount <= 1 ||
@@ -73,26 +96,29 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
       return;
     }
     timerRef.current = setInterval(() => {
-      setActiveIndex((current) => heroSlideIndex(current, 1, slideCount));
+      setActiveIndex((current) => {
+        const next = heroSlideIndex(current, 1, slideCount);
+        mountSlideIndex(next);
+        return next;
+      });
     }, HERO_AUTOPLAY_MS);
-  }, [clearTimer, slideCount]);
+  }, [clearTimer, mountSlideIndex, slideCount]);
 
   const goTo = useCallback(
     (index: number) => {
       if (slideCount <= 0) return;
       const next = heroSlideIndex(index, 0, slideCount);
-      setMountedIndexes((prev) => {
-        const nextSet = new Set(prev);
-        nextSet.add(next);
-        nextSet.add(heroSlideIndex(next, 1, slideCount));
-        return nextSet;
-      });
+      mountSlideIndex(next);
       setActiveIndex(next);
-      if (!pausedRef.current && !reducedMotionRef.current) {
+      if (
+        primaryReadyRef.current &&
+        !pausedRef.current &&
+        !reducedMotionRef.current
+      ) {
         startTimer();
       }
     },
-    [slideCount, startTimer],
+    [mountSlideIndex, slideCount, startTimer],
   );
 
   const goDelta = useCallback(
@@ -105,14 +131,25 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
   const updatePaused = useCallback(
     (paused: boolean) => {
       pausedRef.current = paused;
+      setIsPaused(paused);
       if (paused) {
         clearTimer();
-      } else if (!reducedMotionRef.current) {
+      } else if (primaryReadyRef.current && !reducedMotionRef.current) {
         startTimer();
       }
     },
     [clearTimer, startTimer],
   );
+
+  useEffect(() => {
+    const mobileQuery = window.matchMedia(
+      `(max-width: ${HERO_MOBILE_MAX_WIDTH_PX}px)`,
+    );
+    const syncViewport = () => setIsMobileViewport(mobileQuery.matches);
+    syncViewport();
+    mobileQuery.addEventListener("change", syncViewport);
+    return () => mobileQuery.removeEventListener("change", syncViewport);
+  }, []);
 
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -122,7 +159,7 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
       setReducedMotion(matches);
       if (matches) {
         clearTimer();
-      } else if (!pausedRef.current) {
+      } else if (primaryReadyRef.current && !pausedRef.current) {
         startTimer();
       }
     };
@@ -132,20 +169,48 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
       motionQuery.removeEventListener("change", syncMotion);
       clearTimer();
     };
-  }, [clearTimer, startTimer]);
+  }, [clearTimer, primaryReady, startTimer]);
 
   useEffect(() => {
-    if (slideCount <= 1) return;
+    if (slideCount === 0) {
+      handlePrimaryReady();
+    }
+  }, [handlePrimaryReady, slideCount]);
+
+  useEffect(() => {
+    if (
+      !primaryReady ||
+      slideCount <= 1 ||
+      isPaused ||
+      reducedMotion ||
+      prefersReducedMotion()
+    ) {
+      return;
+    }
     const next = heroSlideIndex(activeIndex, 1, slideCount);
-    setMountedIndexes((prev) => {
-      if (prev.has(next)) return prev;
-      const nextSet = new Set(prev);
-      nextSet.add(next);
-      return nextSet;
-    });
-    const slide = slides[next];
-    if (slide) preloadSlide(slide);
-  }, [activeIndex, slideCount, slides]);
+    if (mountedIndexes.has(next)) return;
+
+    // Defer mounting the upcoming slide until shortly before the transition so
+    // initial paint/LCP bandwidth goes exclusively to Slide 1.
+    const delayMs = Math.max(HERO_AUTOPLAY_MS - 500, 1200);
+    prepareTimerRef.current = setTimeout(() => {
+      mountSlideIndex(next);
+    }, delayMs);
+    return () => {
+      if (prepareTimerRef.current !== null) {
+        clearTimeout(prepareTimerRef.current);
+        prepareTimerRef.current = null;
+      }
+    };
+  }, [
+    activeIndex,
+    isPaused,
+    mountSlideIndex,
+    mountedIndexes,
+    primaryReady,
+    reducedMotion,
+    slideCount,
+  ]);
 
   function onFocusWithinChange() {
     const root = rootRef.current;
@@ -156,7 +221,10 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
 
   if (slideCount === 0) {
     return (
-      <section className="bg-brand-espresso text-brand-ivory relative isolate min-h-[78vh] overflow-hidden">
+      <section
+        data-hero-section="true"
+        className="bg-brand-espresso text-brand-ivory relative isolate min-h-[78vh] overflow-hidden"
+      >
         {children}
       </section>
     );
@@ -165,6 +233,7 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
   return (
     <section
       ref={rootRef}
+      data-hero-section="true"
       className="bg-brand-espresso text-brand-ivory relative isolate min-h-[78vh] overflow-hidden"
       aria-roledescription="carousel"
       aria-labelledby={labelId}
@@ -186,6 +255,10 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
           if (!mountedIndexes.has(index) && !isActive) {
             return null;
           }
+          const resolvedAlt =
+            isMobileViewport && slide.mobileAlt?.trim()
+              ? slide.mobileAlt.trim()
+              : slide.alt;
 
           return (
             <div
@@ -200,21 +273,52 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
               aria-hidden={!isActive}
             >
               <picture>
+                {slide.mobileAvifSrc ? (
+                  <source
+                    media={`(max-width: ${HERO_MOBILE_MAX_WIDTH_PX}px)`}
+                    srcSet={slide.mobileAvifSrc}
+                    type="image/avif"
+                    width={1080}
+                    height={1620}
+                  />
+                ) : null}
                 <source
                   media={`(max-width: ${HERO_MOBILE_MAX_WIDTH_PX}px)`}
                   srcSet={slide.mobileSrc}
-                  width={3072}
-                  height={4608}
+                  type="image/webp"
+                  width={1080}
+                  height={1620}
                 />
+                {slide.desktopAvifSrc ? (
+                  <source
+                    srcSet={slide.desktopAvifSrc}
+                    type="image/avif"
+                    width={1920}
+                    height={1280}
+                  />
+                ) : null}
+                {/* Raw img inside picture preserves art-direction sources. */}
                 <img
+                  ref={
+                    index === 0
+                      ? (node) => {
+                          if (node?.complete) {
+                            handlePrimaryReady();
+                          }
+                        }
+                      : undefined
+                  }
                   src={slide.desktopSrc}
-                  alt={isActive ? slide.alt : ""}
-                  width={4608}
-                  height={3072}
+                  alt={isActive ? resolvedAlt : ""}
+                  width={1920}
+                  height={1280}
                   sizes="100vw"
                   decoding={index === 0 ? "sync" : "async"}
                   fetchPriority={index === 0 ? "high" : "low"}
                   loading={index === 0 ? "eager" : "lazy"}
+                  data-hero-primary-image={index === 0 ? "true" : undefined}
+                  onLoad={index === 0 ? handlePrimaryReady : undefined}
+                  onError={index === 0 ? handlePrimaryReady : undefined}
                   className={cn(
                     "hero-carousel-slide-image absolute inset-0 size-full object-cover",
                     `hero-carousel-slide-${slide.id}`,
@@ -225,16 +329,6 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
             </div>
           );
         })}
-
-        {/* Subtle espresso veil for ivory text contrast over photography */}
-        <div
-          className="from-brand-espresso/75 via-brand-espresso/45 to-brand-espresso/25 pointer-events-none absolute inset-0 bg-gradient-to-r"
-          aria-hidden
-        />
-        <div
-          className="bg-brand-espresso/20 pointer-events-none absolute inset-0"
-          aria-hidden
-        />
       </div>
 
       <style>{slideObjectPositionCss(slides)}</style>
@@ -263,7 +357,7 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
           </div>
 
           <div
-            className="pointer-events-auto flex items-center gap-2"
+            className="pointer-events-auto flex items-center gap-1"
             role="tablist"
             aria-label="Hero slides"
           >
@@ -276,14 +370,19 @@ export function HeroCarousel({ slides, children }: HeroCarouselProps) {
                   role="tab"
                   aria-selected={selected}
                   aria-label={`Show hero image ${index + 1} of ${slideCount}`}
-                  className={cn(
-                    "focus-visible:ring-brand-gold h-2.5 rounded-full transition-all focus-visible:ring-2 focus-visible:outline-none",
-                    selected
-                      ? "bg-brand-ivory w-7"
-                      : "bg-brand-ivory/45 hover:bg-brand-ivory/70 w-2.5",
-                  )}
+                  className="group/dot focus-visible:ring-brand-gold inline-flex min-h-6 min-w-6 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
                   onClick={() => goTo(index)}
-                />
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "h-2.5 rounded-full transition-all",
+                      selected
+                        ? "bg-brand-ivory w-7 shadow-[0_1px_4px_rgba(48,37,31,0.5)]"
+                        : "bg-brand-ivory/65 group-hover/dot:bg-brand-ivory/85 w-2.5 shadow-[0_1px_3px_rgba(48,37,31,0.45)]",
+                    )}
+                  />
+                </button>
               );
             })}
           </div>

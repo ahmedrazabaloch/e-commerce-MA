@@ -15,6 +15,7 @@ describe("sitemap static and collection entries", () => {
       `${SITE_ORIGIN}/atelier`,
       `${SITE_ORIGIN}/book-appointment`,
       `${SITE_ORIGIN}/custom-order`,
+      `${SITE_ORIGIN}/privacy-policy`,
     ]);
     for (const entry of entries) {
       expect(entry.url.includes("localhost")).toBe(false);

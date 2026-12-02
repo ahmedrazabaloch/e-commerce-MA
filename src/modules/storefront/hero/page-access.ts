@@ -3,14 +3,15 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { getPrismaClient } from "@/lib/db";
 import { sessionClaimsFromAuthSession } from "@/modules/catalog/admin/session-claims";
 import { auth } from "@/modules/identity/auth";
-import { buildStaffAccessDeniedLoginPath } from "@/modules/identity/auth-redirect";
 import { MFA_PENDING_TYP } from "@/modules/identity/constants";
 import {
-  AuthorizationError,
+  redirectForAdminSectionAccessFailure,
+  redirectForAdminShellAccessFailure,
+} from "@/modules/identity/rbac/admin-access-recovery";
+import {
   requireStaffPermission,
   type SessionClaims,
 } from "@/modules/identity/rbac/authorize";
-import { SessionControlError } from "@/modules/identity/session/session-control";
 import { authorizeHomepageAdmin } from "@/modules/storefront/hero/authorize-homepage-admin";
 
 export type AdminShellPageContext = {
@@ -50,14 +51,7 @@ export async function requireAdminShellPageAccess(
     );
     return { prisma, claims, actorUserId: userId };
   } catch (error: unknown) {
-    if (
-      error instanceof AuthorizationError ||
-      error instanceof SessionControlError
-    ) {
-      // Do not bounce back with an /admin callback — that caused login↔admin loops.
-      redirect(buildStaffAccessDeniedLoginPath());
-    }
-    throw error;
+    redirectForAdminShellAccessFailure(error);
   }
 }
 
@@ -85,12 +79,6 @@ export async function requireAdminHomepagePageAccess(
     const { actorUserId } = await authorizeHomepageAdmin(prisma, claims);
     return { prisma, claims, actorUserId };
   } catch (error: unknown) {
-    if (
-      error instanceof AuthorizationError ||
-      error instanceof SessionControlError
-    ) {
-      redirect(buildStaffAccessDeniedLoginPath());
-    }
-    throw error;
+    redirectForAdminSectionAccessFailure(error);
   }
 }

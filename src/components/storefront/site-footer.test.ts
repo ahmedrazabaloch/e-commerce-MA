@@ -40,6 +40,8 @@ describe("storefront site footer Phase 5 contracts", () => {
     expect(source).toContain("Custom Order");
     expect(source).toContain("The Atelier");
     expect(source).toContain("My Account");
+    expect(source).toContain("Privacy Policy");
+    expect(source).toContain('href="/privacy-policy"');
     expect(source).toContain('label="Sign Out"');
     expect(source).toContain("viewer.authenticated");
     expect(source).toContain("UTILITY_LINKS.bookAppointment");
@@ -62,6 +64,8 @@ describe("storefront site footer Phase 5 contracts", () => {
     expect(source).toContain("https://www.linkedin.com/in/ahmedrazabaloch/");
     expect(source).toContain('target="_blank"');
     expect(source).toContain('rel="noopener noreferrer"');
+    expect(source).toContain("underline");
+    expect(source).not.toContain("text-brand-espresso/55");
     expect(source).not.toContain("mailto:");
   });
 

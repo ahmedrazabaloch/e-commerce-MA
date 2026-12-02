@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Heart, Menu, Search, ShoppingBag } from "lucide-react";
+import { BrandLogoSources } from "@/components/storefront/brand-logo-sources";
 import { useStorefront } from "@/components/storefront/store-provider";
 import { MAIN_NAV, UTILITY_LINKS } from "@/modules/storefront/navigation";
 
@@ -42,14 +43,19 @@ export function SiteHeader() {
           className="justify-self-center"
           aria-label="Mehmooda Aftab home"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/logo-lockup.png"
-            alt="Mehmooda Aftab"
-            width={1407}
-            height={1547}
-            className="h-14 w-auto md:h-16 lg:h-[4.5rem]"
-          />
+          <picture>
+            <BrandLogoSources />
+            <img
+              src="/brand/logo-lockup.png"
+              alt="Mehmooda Aftab"
+              width={1407}
+              height={1547}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              className="h-14 w-auto md:h-16 lg:h-[4.5rem]"
+            />
+          </picture>
         </Link>
 
         <div className="flex items-center gap-1 justify-self-end sm:gap-2">
@@ -102,7 +108,7 @@ export function SiteHeader() {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="px-3 py-2 text-[0.72rem] font-semibold tracking-[0.2em] text-stone-800 uppercase transition-colors hover:text-stone-950"
+                className="px-3 py-2 text-[0.72rem] font-semibold tracking-[0.2em] text-stone-800 uppercase transition-colors duration-200 ease-out hover:text-stone-950 motion-reduce:transition-none"
               >
                 {item.label}
               </Link>

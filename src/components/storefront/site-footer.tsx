@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { BrandLogoSources } from "@/components/storefront/brand-logo-sources";
 import type { StorefrontAuthViewer } from "@/modules/storefront/auth-viewer";
 import { MAIN_NAV, UTILITY_LINKS } from "@/modules/storefront/navigation";
 
@@ -25,7 +26,7 @@ const SOCIAL = [
 const EXPLORE_NAV = MAIN_NAV.slice(0, 6);
 
 const footerLinkClass =
-  "text-brand-espresso/75 hover:text-brand-espresso focus-visible:ring-brand-gold rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none";
+  "text-brand-espresso/85 hover:text-brand-espresso focus-visible:ring-brand-gold rounded-sm transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none";
 
 const DEVELOPER_CREDIT_NAME = "Ahmed Raza";
 /** Stakeholder-approved LinkedIn profile for the developer credit. */
@@ -36,15 +37,19 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
     <footer className="border-brand-espresso/10 bg-brand-champagne text-brand-espresso w-full border-t">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-8 lg:px-8">
         <div className="space-y-4 md:col-span-2 lg:col-span-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/logo-lockup.png"
-            alt="Mehmooda Aftab — luxury fashion and home textiles from a Karachi atelier"
-            width={1407}
-            height={1547}
-            className="h-12 w-auto md:h-14"
-          />
-          <p className="text-brand-espresso/70 max-w-sm text-sm leading-relaxed">
+          <picture>
+            <BrandLogoSources />
+            <img
+              src="/brand/logo-lockup.png"
+              alt="Mehmooda Aftab — luxury fashion and home textiles from a Karachi atelier"
+              width={1407}
+              height={1547}
+              loading="lazy"
+              decoding="async"
+              className="h-12 w-auto md:h-14"
+            />
+          </picture>
+          <p className="text-brand-espresso/85 max-w-sm text-sm leading-relaxed">
             A Karachi atelier crafting luxury prêt, formals, bridals, mini-me
             pieces, and refined home textiles with considered embroidery and
             quiet elegance.
@@ -52,7 +57,7 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
         </div>
 
         <div>
-          <p className="text-brand-espresso/55 mb-4 text-[0.65rem] tracking-[0.24em] uppercase">
+          <p className="text-muted-foreground mb-4 text-[0.65rem] tracking-[0.24em] uppercase">
             Explore
           </p>
           <ul className="space-y-2.5 text-sm">
@@ -67,7 +72,7 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
         </div>
 
         <div>
-          <p className="text-brand-espresso/55 mb-4 text-[0.65rem] tracking-[0.24em] uppercase">
+          <p className="text-muted-foreground mb-4 text-[0.65rem] tracking-[0.24em] uppercase">
             Client Care
           </p>
           <ul className="space-y-2.5 text-sm">
@@ -99,6 +104,11 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
                 My Account
               </Link>
             </li>
+            <li>
+              <Link href="/privacy-policy" className={footerLinkClass}>
+                Privacy Policy
+              </Link>
+            </li>
             {viewer.authenticated ? (
               <li>
                 <SignOutButton className={footerLinkClass} label="Sign Out" />
@@ -108,10 +118,10 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
         </div>
 
         <div>
-          <p className="text-brand-espresso/55 mb-4 text-[0.65rem] tracking-[0.24em] uppercase">
+          <p className="text-muted-foreground mb-4 text-[0.65rem] tracking-[0.24em] uppercase">
             Contact
           </p>
-          <ul className="text-brand-espresso/70 space-y-2.5 text-sm">
+          <ul className="text-brand-espresso/85 space-y-2.5 text-sm">
             <li>7-C Lane 6, DHA Phase 6</li>
             <li>Bukhari Commercial, Karachi</li>
             <li>
@@ -121,7 +131,7 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
             </li>
             {/* Contact email: not present in project docs/config — left pending. */}
             <li className="pt-4">
-              <p className="text-brand-espresso/55 mb-3 text-[0.65rem] tracking-[0.24em] uppercase">
+              <p className="text-muted-foreground mb-3 text-[0.65rem] tracking-[0.24em] uppercase">
                 Social
               </p>
               <div className="flex flex-wrap gap-2">
@@ -134,7 +144,7 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${item.label} (opens in a new tab)`}
-                      className="border-brand-espresso/20 text-brand-espresso hover:border-brand-espresso/45 hover:bg-brand-espresso/5 focus-visible:ring-brand-gold inline-flex size-10 items-center justify-center border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                      className="border-brand-espresso/20 text-brand-espresso hover:border-brand-espresso/45 hover:bg-brand-espresso/5 focus-visible:ring-brand-gold inline-flex size-10 items-center justify-center border transition-[background-color,border-color,color] duration-200 ease-out focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
                     >
                       <Icon className="size-4" aria-hidden />
                     </a>
@@ -147,7 +157,7 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
       </div>
 
       <div className="border-brand-espresso/10 border-t">
-        <div className="text-brand-espresso/55 mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs md:flex-row md:items-center md:justify-between md:gap-4 md:px-8">
+        <div className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs md:flex-row md:items-center md:justify-between md:gap-4 md:px-8">
           <p>
             © {new Date().getFullYear()} Mehmooda Aftab. All rights reserved.
           </p>
@@ -159,7 +169,7 @@ export function SiteFooter({ viewer }: { viewer: StorefrontAuthViewer }) {
                 href={DEVELOPER_LINKEDIN_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-brand-espresso/80 hover:text-brand-espresso focus-visible:ring-brand-gold rounded-sm underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                className="text-brand-espresso hover:text-brand-espresso/80 focus-visible:ring-brand-gold decoration-brand-espresso/60 hover:decoration-brand-espresso rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
               >
                 {DEVELOPER_CREDIT_NAME}
               </a>

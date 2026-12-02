@@ -10,6 +10,17 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import {
+  notifyAdminMutationFailure,
+  notifyAdminMutationSuccess,
+} from "@/components/admin/admin-mutation-toast";
+import {
+  AdminButton,
+  AdminField,
+  AdminPanel,
+  StatusBadge,
+  adminInputClass,
+} from "@/components/admin/ui";
+import {
   createHomepageHeroSlideAdminAction,
   deleteHomepageHeroSlideAdminAction,
   listHomepageHeroSlidesAdminAction,
@@ -24,13 +35,6 @@ import {
   HERO_SLIDE_MAX_COUNT,
 } from "@/modules/storefront/hero/constants";
 import type { HomepageHeroSlideDto } from "@/modules/storefront/hero/dto";
-import {
-  AdminButton,
-  AdminField,
-  AdminPanel,
-  StatusBadge,
-  adminInputClass,
-} from "@/components/admin/ui";
 
 type HeroSlidesManagerProps = {
   initialSlides: HomepageHeroSlideDto[];
@@ -47,6 +51,7 @@ export function HeroSlidesManager({
   const formId = useId();
   const [slides, setSlides] = useState(initialSlides);
   const [error, setError] = useState<string | null>(null);
+  const [errorFromServer, setErrorFromServer] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -61,8 +66,13 @@ export function HeroSlidesManager({
       if (result.ok) {
         setSlides(result.data);
         setError(null);
+        setErrorFromServer(false);
       } else if (result.code === "SCHEMA_UNAVAILABLE") {
+        notifyAdminMutationFailure(result, {
+          id: "admin-hero-schema-unavailable",
+        });
         setError(result.error);
+        setErrorFromServer(true);
       }
       router.refresh();
     });
@@ -93,6 +103,7 @@ export function HeroSlidesManager({
     event.preventDefault();
     if (pending) return;
     setError(null);
+    setErrorFromServer(false);
     if (slides.length >= HERO_SLIDE_MAX_COUNT) {
       setError(
         `A maximum of ${HERO_SLIDE_MAX_COUNT} homepage hero slides is allowed.`,
@@ -106,9 +117,14 @@ export function HeroSlidesManager({
         mobileObjectPosition: createMobilePos,
       });
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: "admin-hero-create" });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Hero slide created.", {
+        id: `admin-hero-create-${result.data.id}`,
+      });
       setCreateAlt("");
       setCreateDesktopPos("50% 50%");
       setCreateMobilePos("50% 50%");
@@ -127,6 +143,7 @@ export function HeroSlidesManager({
     const file = fileList?.[0];
     if (!file) return;
     setError(null);
+    setErrorFromServer(false);
     const clientError = validateClientFile(file);
     if (clientError) {
       setError(clientError);
@@ -142,10 +159,21 @@ export function HeroSlidesManager({
         formData,
       );
       setProgress(null);
+      const failureId = `admin-hero-upload-${slot}`;
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: failureId });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess(
+        slot === "desktop"
+          ? "Desktop image uploaded."
+          : "Mobile image uploaded.",
+        {
+          id: `admin-hero-upload-${slot}-${result.data.id}`,
+        },
+      );
       setSlides((prev) =>
         prev.map((slide) =>
           slide.id === result.data.id ? result.data : slide,
@@ -165,6 +193,7 @@ export function HeroSlidesManager({
       data.get("mobileObjectPosition") ?? slide.mobileObjectPosition,
     );
     setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result = await updateHomepageHeroSlideMetaAdminAction({
         slideId: slide.id,
@@ -173,9 +202,14 @@ export function HeroSlidesManager({
         mobileObjectPosition,
       });
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: "admin-hero-meta" });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Slide details saved.", {
+        id: `admin-hero-meta-${result.data.id}`,
+      });
       setSlides((prev) =>
         prev.map((row) => (row.id === result.data.id ? result.data : row)),
       );
@@ -185,15 +219,25 @@ export function HeroSlidesManager({
 
   function onToggleEnabled(slide: HomepageHeroSlideDto) {
     setError(null);
+    setErrorFromServer(false);
+    const nextEnabled = !slide.isEnabled;
     startTransition(async () => {
       const result = await updateHomepageHeroSlideMetaAdminAction({
         slideId: slide.id,
-        isEnabled: !slide.isEnabled,
+        isEnabled: nextEnabled,
       });
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: "admin-hero-enable" });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess(
+        nextEnabled ? "Slide enabled." : "Slide disabled.",
+        {
+          id: `admin-hero-enable-${result.data.id}-${nextEnabled ? "on" : "off"}`,
+        },
+      );
       setSlides((prev) =>
         prev.map((row) => (row.id === result.data.id ? result.data : row)),
       );
@@ -203,12 +247,18 @@ export function HeroSlidesManager({
 
   function onPublish(slideId: string) {
     setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result = await publishHomepageHeroSlideAdminAction(slideId);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: "admin-hero-publish" });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Slide published.", {
+        id: `admin-hero-publish-${result.data.id}`,
+      });
       setSlides((prev) =>
         prev.map((row) => (row.id === result.data.id ? result.data : row)),
       );
@@ -218,12 +268,18 @@ export function HeroSlidesManager({
 
   function onUnpublish(slideId: string) {
     setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result = await unpublishHomepageHeroSlideAdminAction(slideId);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: "admin-hero-unpublish" });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Slide unpublished.", {
+        id: `admin-hero-unpublish-${result.data.id}`,
+      });
       setSlides((prev) =>
         prev.map((row) => (row.id === result.data.id ? result.data : row)),
       );
@@ -241,13 +297,19 @@ export function HeroSlidesManager({
     next.splice(target, 0, row!);
     const orderedSlideIds = next.map((slide) => slide.id);
     setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result =
         await reorderHomepageHeroSlidesAdminAction(orderedSlideIds);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: "admin-hero-reorder" });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Slide order updated.", {
+        id: `admin-hero-reorder-${orderedSlideIds.join("-")}`,
+      });
       setSlides(result.data);
       refresh();
     });
@@ -258,12 +320,18 @@ export function HeroSlidesManager({
     setDeleteTargetId(null);
     if (!slideId) return;
     setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result = await deleteHomepageHeroSlideAdminAction(slideId);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: "admin-hero-delete" });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Hero slide deleted.", {
+        id: `admin-hero-delete-${slideId}`,
+      });
       setSlides((prev) => prev.filter((slide) => slide.id !== slideId));
       refresh();
     });
@@ -290,7 +358,8 @@ export function HeroSlidesManager({
       {error ? (
         <p
           className="border-destructive/40 bg-destructive/10 text-destructive rounded-sm border px-3 py-2 text-sm"
-          role="alert"
+          role={errorFromServer ? undefined : "alert"}
+          aria-hidden={errorFromServer ? true : undefined}
         >
           {error}
         </p>
@@ -389,7 +458,7 @@ export function HeroSlidesManager({
 
       {deleteTargetId ? (
         <div
-          className="border-border bg-background/95 fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+          className="animate-in fade-in border-border bg-background/95 fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm duration-300 ease-out motion-reduce:animate-none"
           role="dialog"
           aria-modal="true"
           aria-labelledby={`${formId}-delete-title`}

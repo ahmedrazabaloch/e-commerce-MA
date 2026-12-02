@@ -11,10 +11,22 @@ import { assertAuthSessionControlActive } from "@/modules/identity/session/sessi
 
 type RoleQueryClient = PrismaClient | PrismaTransactionClient;
 
+export type AuthorizationErrorCode =
+  | "UNAUTHENTICATED"
+  | "MFA_PENDING"
+  | "STAFF_SESSION_REQUIRED"
+  | "PROFILE_INACTIVE"
+  | "MFA_REQUIRED"
+  | "PERMISSION_DENIED"
+  | "FORBIDDEN";
+
 export class AuthorizationError extends Error {
-  constructor(message: string) {
+  readonly code: AuthorizationErrorCode;
+
+  constructor(message: string, code: AuthorizationErrorCode = "FORBIDDEN") {
     super(message);
     this.name = "AuthorizationError";
+    this.code = code;
   }
 }
 
@@ -81,11 +93,12 @@ export async function requireAuthenticatedSession(
   if (isMfaPendingClaims(claims)) {
     throw new AuthorizationError(
       "MFA challenge tokens cannot access authenticated resources.",
+      "MFA_PENDING",
     );
   }
 
   if (!claims.sub || !claims.sid) {
-    throw new AuthorizationError("Authentication required.");
+    throw new AuthorizationError("Authentication required.", "UNAUTHENTICATED");
   }
 
   const control = await assertAuthSessionControlActive(prisma, claims.sid, {
@@ -93,7 +106,10 @@ export async function requireAuthenticatedSession(
   });
 
   if (control.userId !== claims.sub) {
-    throw new AuthorizationError("Session subject mismatch.");
+    throw new AuthorizationError(
+      "Session subject mismatch.",
+      "UNAUTHENTICATED",
+    );
   }
 
   return { userId: control.userId, sessionControlId: control.id };
@@ -134,6 +150,7 @@ export async function requireStaffPermission(
   if (isMfaPendingClaims(claims)) {
     throw new AuthorizationError(
       "MFA challenge tokens cannot access staff administration.",
+      "MFA_PENDING",
     );
   }
 
@@ -147,22 +164,34 @@ export async function requireStaffPermission(
     sessionControlId,
   );
   if (control.kind !== "STAFF") {
-    throw new AuthorizationError("Staff session required.");
+    throw new AuthorizationError(
+      "Staff session required.",
+      "STAFF_SESSION_REQUIRED",
+    );
   }
 
   const profile = await prisma.staffProfile.findUnique({ where: { userId } });
   if (!profile || !profile.isActive) {
-    throw new AuthorizationError("Active staff profile required.");
+    throw new AuthorizationError(
+      "Active staff profile required.",
+      "PROFILE_INACTIVE",
+    );
   }
 
   const mfa = await prisma.staffMfa.findUnique({ where: { userId } });
   if (!mfa || mfa.verifiedAt === null) {
-    throw new AuthorizationError("Verified staff MFA enrollment required.");
+    throw new AuthorizationError(
+      "Verified staff MFA enrollment required.",
+      "MFA_REQUIRED",
+    );
   }
 
   const permissions = await loadUserPermissionKeys(prisma, userId);
   if (!permissions.has(permission)) {
-    throw new AuthorizationError(`Missing permission: ${permission}`);
+    throw new AuthorizationError(
+      `Missing permission: ${permission}`,
+      "PERMISSION_DENIED",
+    );
   }
 
   return { userId, sessionControlId };

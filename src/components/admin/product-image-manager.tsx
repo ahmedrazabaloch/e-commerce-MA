@@ -15,6 +15,10 @@ import {
   PRODUCT_IMAGE_MAX_COUNT,
 } from "@/modules/catalog/media/constants";
 import type { CatalogProductImageDto } from "@/modules/catalog/media/dto";
+import {
+  notifyAdminMutationFailure,
+  notifyAdminMutationSuccess,
+} from "@/components/admin/admin-mutation-toast";
 import { AdminButton } from "@/components/admin/ui";
 
 type ProductImageManagerProps = {
@@ -31,6 +35,7 @@ export function ProductImageManager({
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState(initialImages);
   const [error, setError] = useState<string | null>(null);
+  const [errorFromServer, setErrorFromServer] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [replaceTargetId, setReplaceTargetId] = useState<string | null>(null);
@@ -70,6 +75,7 @@ export function ProductImageManager({
     const file = fileList?.[0];
     if (!file) return;
     setError(null);
+    setErrorFromServer(false);
     const clientError = validateClientFile(file);
     if (clientError) {
       setError(clientError);
@@ -89,9 +95,16 @@ export function ProductImageManager({
       const result = await uploadProductImageAdminAction(productId, formData);
       setProgress(null);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, {
+          id: "admin-product-image-upload",
+        });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Image uploaded.", {
+        id: `admin-product-image-upload-${result.data.id}`,
+      });
       setImages((prev) =>
         [...prev.filter((row) => row.id !== result.data.id), result.data].sort(
           (a, b) => a.sortOrder - b.sortOrder,
@@ -107,6 +120,7 @@ export function ProductImageManager({
     setReplaceTargetId(null);
     if (!file || !imageId) return;
     setError(null);
+    setErrorFromServer(false);
     const clientError = validateClientFile(file);
     if (clientError) {
       setError(clientError);
@@ -123,9 +137,16 @@ export function ProductImageManager({
       );
       setProgress(null);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, {
+          id: "admin-product-image-replace",
+        });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Image replaced.", {
+        id: `admin-product-image-replace-${result.data.id}`,
+      });
       setImages((prev) =>
         prev.map((row) => (row.id === imageId ? result.data : row)),
       );
@@ -135,27 +156,43 @@ export function ProductImageManager({
 
   function onRemove(imageId: string) {
     setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result = await removeProductImageAdminAction(productId, imageId);
       if (!result.ok) {
+        notifyAdminMutationFailure(result, {
+          id: "admin-product-image-remove",
+        });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Image removed.", {
+        id: `admin-product-image-remove-${imageId}`,
+      });
       refresh();
     });
   }
 
   function onSetPrimary(imageId: string) {
     setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result = await setPrimaryProductImageAdminAction(
         productId,
         imageId,
       );
       if (!result.ok) {
+        notifyAdminMutationFailure(result, {
+          id: "admin-product-image-primary",
+        });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
+      notifyAdminMutationSuccess("Primary image updated.", {
+        id: `admin-product-image-primary-${imageId}`,
+      });
       setImages((prev) =>
         prev.map((row) => ({
           ...row,
@@ -182,16 +219,25 @@ export function ProductImageManager({
         sortOrder,
       })),
     );
+    setError(null);
+    setErrorFromServer(false);
     startTransition(async () => {
       const result = await reorderProductImagesAdminAction(
         productId,
         orderedImageIds,
       );
       if (!result.ok) {
+        notifyAdminMutationFailure(result, {
+          id: "admin-product-image-reorder",
+        });
         setError(result.error);
+        setErrorFromServer(true);
         refresh();
         return;
       }
+      notifyAdminMutationSuccess("Image order updated.", {
+        id: `admin-product-image-reorder-${productId}`,
+      });
       setImages(result.data);
     });
   }
@@ -230,7 +276,8 @@ export function ProductImageManager({
       {error ? (
         <p
           className="rounded-sm border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900"
-          role="alert"
+          role={errorFromServer ? undefined : "alert"}
+          aria-hidden={errorFromServer ? true : undefined}
         >
           {error}
         </p>

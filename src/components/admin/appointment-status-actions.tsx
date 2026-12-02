@@ -3,6 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
+  notifyAdminMutationFailure,
+  notifyAdminMutationSuccess,
+  notifyAdminMutationWarning,
+} from "@/components/admin/admin-mutation-toast";
+import {
   AdminButton,
   AdminField,
   adminInputClass,
@@ -22,12 +27,14 @@ export function AppointmentStatusActions({ appointment }: Props) {
   const router = useRouter();
   const [adminNote, setAdminNote] = useState(appointment.adminNote ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [errorFromServer, setErrorFromServer] = useState(false);
   const [warning, setWarning] = useState<string | null>(
     appointment.statusNotifyEmailStatus === "FAILED" ||
       appointment.statusNotifyEmailStatus === "SKIPPED"
       ? "Previous customer status notification did not send successfully."
       : null,
   );
+  const [warningFromToast, setWarningFromToast] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const canConfirmOrReject = appointment.status === "PENDING";
@@ -36,7 +43,9 @@ export function AppointmentStatusActions({ appointment }: Props) {
 
   function runAction(action: "confirm" | "reject" | "cancel") {
     setError(null);
+    setErrorFromServer(false);
     setWarning(null);
+    setWarningFromToast(false);
 
     startTransition(async () => {
       const payload = {
@@ -50,13 +59,32 @@ export function AppointmentStatusActions({ appointment }: Props) {
             ? await rejectAppointmentRequestAdminAction(payload)
             : await cancelAppointmentRequestAdminAction(payload);
 
+      const failureId = `admin-appointment-${action}`;
       if (!result.ok) {
+        notifyAdminMutationFailure(result, { id: failureId });
         setError(result.error);
+        setErrorFromServer(true);
         return;
       }
 
+      const successMessage =
+        action === "confirm"
+          ? "Appointment confirmed."
+          : action === "reject"
+            ? "Appointment rejected."
+            : "Appointment cancelled.";
+      const entityId = result.data.appointment.id;
+
       if (result.data.emailDeliveryWarning) {
+        notifyAdminMutationWarning(result.data.emailDeliveryWarning, {
+          id: `admin-appointment-${action}-email-${entityId}`,
+        });
         setWarning(result.data.emailDeliveryWarning);
+        setWarningFromToast(true);
+      } else {
+        notifyAdminMutationSuccess(successMessage, {
+          id: `admin-appointment-${action}-${entityId}`,
+        });
       }
       router.refresh();
     });
@@ -90,12 +118,20 @@ export function AppointmentStatusActions({ appointment }: Props) {
       </AdminField>
 
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p
+          className="text-destructive text-sm"
+          role={errorFromServer ? undefined : "alert"}
+          aria-hidden={errorFromServer ? true : undefined}
+        >
           {error}
         </p>
       ) : null}
       {warning ? (
-        <p role="status" className="text-sm text-amber-800">
+        <p
+          className="border-destructive/25 bg-destructive/10 text-destructive rounded-sm border px-3 py-2 text-sm"
+          role={warningFromToast ? undefined : "status"}
+          aria-hidden={warningFromToast ? true : undefined}
+        >
           {warning}
         </p>
       ) : null}

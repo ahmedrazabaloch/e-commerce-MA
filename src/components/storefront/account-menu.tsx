@@ -25,9 +25,9 @@ type AccountMenuProps = {
 export function AccountMenu({
   viewer,
   className,
-  triggerClassName = "inline-flex items-center gap-1 uppercase tracking-[0.14em] hover:text-stone-900",
+  triggerClassName = "inline-flex items-center gap-1 uppercase tracking-[0.14em] transition-colors duration-200 ease-out hover:text-stone-900 motion-reduce:transition-none",
   menuClassName = "border-border bg-background absolute right-0 z-40 mt-2 min-w-[14rem] border py-2 shadow-lg",
-  linkClassName = "hover:bg-secondary block w-full px-4 py-2.5 text-left text-[0.68rem] tracking-[0.14em] text-stone-700 uppercase",
+  linkClassName = "hover:bg-secondary block w-full px-4 py-2.5 text-left text-[0.68rem] tracking-[0.14em] text-stone-700 uppercase transition-colors duration-200 ease-out motion-reduce:transition-none",
   onNavigate,
 }: AccountMenuProps) {
   const menuId = useId();

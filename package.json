@@ -27,6 +27,7 @@
     "bootstrap:super-admin": "tsx scripts/bootstrap-super-admin.ts",
     "media:reconcile": "tsx scripts/reconcile-product-media.ts",
     "homepage:hero:import-demo": "tsx scripts/import-homepage-hero-demo.ts",
+    "homepage:reels:import-demo": "tsx scripts/import-homepage-reels-demo.ts",
     "postinstall": "node scripts/run-prisma.mjs generate"
   },
   "dependencies": {

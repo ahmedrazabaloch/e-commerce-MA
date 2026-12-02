@@ -45,11 +45,11 @@ export function SearchDialog() {
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="absolute inset-0 bg-stone-950/40"
+        className="animate-in fade-in absolute inset-0 bg-stone-950/40 duration-300 ease-out motion-reduce:animate-none"
         aria-label="Close search"
         onClick={() => setSearchOpen(false)}
       />
-      <div className="animate-in slide-in-from-top border-border bg-background absolute inset-x-0 top-0 border-b px-4 py-5 shadow-lg duration-300 md:px-8">
+      <div className="animate-in slide-in-from-top border-border bg-background absolute inset-x-0 top-0 border-b px-4 py-5 shadow-lg duration-300 ease-out motion-reduce:animate-none md:px-8">
         <form
           onSubmit={onSubmit}
           className="mx-auto flex max-w-3xl items-center gap-3"
@@ -89,7 +89,7 @@ export function SearchDialog() {
                   <li key={category.slug}>
                     <Link
                       href={category.href}
-                      className="block py-1 text-stone-800 hover:text-stone-950"
+                      className="block py-1 text-stone-800 transition-colors duration-200 ease-out hover:text-stone-950 motion-reduce:transition-none"
                       onClick={() => setSearchOpen(false)}
                     >
                       {category.name}

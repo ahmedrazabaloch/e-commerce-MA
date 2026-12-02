@@ -3,13 +3,18 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  notifyAdminMutationFailure,
+  notifyAdminMutationSuccess,
+} from "@/components/admin/admin-mutation-toast";
+import { AdminButton } from "@/components/admin/ui";
+import {
   archiveProductAdminAction,
   publishProductAdminAction,
   restoreProductAdminAction,
   unpublishProductAdminAction,
 } from "@/modules/catalog/admin/actions";
+import type { CatalogAdminResult } from "@/modules/catalog/admin/result";
 import type { CatalogProductDto } from "@/modules/catalog/types";
-import { AdminButton } from "@/components/admin/ui";
 
 export function ProductLifecycleControls({
   product,
@@ -21,15 +26,23 @@ export function ProductLifecycleControls({
   const [error, setError] = useState<string | null>(null);
 
   function run(
-    action: (productId: string) => Promise<{ ok: boolean; error?: string }>,
+    action: (
+      productId: string,
+    ) => Promise<CatalogAdminResult<CatalogProductDto>>,
+    successMessage: string,
+    toastId: string,
   ) {
     setError(null);
     startTransition(async () => {
       const result = await action(product.id);
       if (!result.ok) {
-        setError(result.error ?? "Lifecycle action failed.");
+        notifyAdminMutationFailure(result, { id: toastId });
+        setError(result.error);
         return;
       }
+      notifyAdminMutationSuccess(successMessage, {
+        id: `${toastId}-${result.data.id}`,
+      });
       router.refresh();
     });
   }
@@ -41,7 +54,13 @@ export function ProductLifecycleControls({
           <AdminButton
             type="button"
             disabled={pending}
-            onClick={() => run(publishProductAdminAction)}
+            onClick={() =>
+              run(
+                publishProductAdminAction,
+                "Product published.",
+                "admin-product-publish",
+              )
+            }
           >
             Publish
           </AdminButton>
@@ -51,7 +70,13 @@ export function ProductLifecycleControls({
             type="button"
             variant="secondary"
             disabled={pending}
-            onClick={() => run(unpublishProductAdminAction)}
+            onClick={() =>
+              run(
+                unpublishProductAdminAction,
+                "Product unpublished.",
+                "admin-product-unpublish",
+              )
+            }
           >
             Unpublish
           </AdminButton>
@@ -61,7 +86,13 @@ export function ProductLifecycleControls({
             type="button"
             variant="danger"
             disabled={pending}
-            onClick={() => run(archiveProductAdminAction)}
+            onClick={() =>
+              run(
+                archiveProductAdminAction,
+                "Product archived.",
+                "admin-product-archive",
+              )
+            }
           >
             Archive
           </AdminButton>
@@ -69,7 +100,13 @@ export function ProductLifecycleControls({
           <AdminButton
             type="button"
             disabled={pending}
-            onClick={() => run(restoreProductAdminAction)}
+            onClick={() =>
+              run(
+                restoreProductAdminAction,
+                "Product restored.",
+                "admin-product-restore",
+              )
+            }
           >
             Restore
           </AdminButton>
@@ -78,7 +115,7 @@ export function ProductLifecycleControls({
       {error ? (
         <p
           className="rounded-sm border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900"
-          role="alert"
+          aria-hidden="true"
         >
           {error}
         </p>

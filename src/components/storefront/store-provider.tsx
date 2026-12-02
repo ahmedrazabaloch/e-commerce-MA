@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { toast } from "@/components/notifications/toast";
 import {
   DEFAULT_COUNTRY_CODE,
   normalizeCountryCode,
@@ -153,26 +154,59 @@ export function StoreProvider({
   }, []);
 
   const toggleWishlist = useCallback((slug: string) => {
-    setWishlist((current) =>
-      current.includes(slug)
-        ? current.filter((item) => item !== slug)
-        : [...current, slug],
-    );
+    let added = false;
+    let removed = false;
+    setWishlist((current) => {
+      if (current.includes(slug)) {
+        removed = true;
+        return current.filter((item) => item !== slug);
+      }
+      added = true;
+      return [...current, slug];
+    });
+    if (added) {
+      toast.success("Saved to wishlist", {
+        id: `storefront-wishlist-add-${slug}`,
+      });
+    } else if (removed) {
+      toast.info("Removed from wishlist", {
+        id: `storefront-wishlist-remove-${slug}`,
+      });
+    }
     setWishlistOpen(true);
   }, []);
 
   const addToBag = useCallback((item: BagItem) => {
+    let added = false;
     setBag((current) => {
       if (current.some((entry) => entry.slug === item.slug)) {
         return current;
       }
+      added = true;
       return [...current, item];
     });
+    if (added) {
+      toast.success("Added to bag", {
+        id: `storefront-bag-add-${item.slug}`,
+      });
+    }
     setBagOpen(true);
   }, []);
 
   const removeFromBag = useCallback((slug: string) => {
-    setBag((current) => current.filter((item) => item.slug !== slug));
+    let removed = false;
+    setBag((current) => {
+      if (!current.some((entry) => entry.slug === slug)) {
+        return current;
+      }
+      removed = true;
+      return current.filter((item) => item.slug !== slug);
+    });
+    if (removed) {
+      toast.success("Removed from bag", {
+        id: `storefront-bag-remove-${slug}`,
+      });
+    }
   }, []);
 
   const value = useMemo(

@@ -116,11 +116,97 @@ export function userFacingMagicLinkConfigMessage(): string {
 export function redactAuthLogMessage(message: string): string {
   return message
     .replace(
-      /(client_secret|clientSecret|authorization[_-]?code|refresh_token|access_token|id_token|AUTH_SECRET|SMTP_PASSWORD|AUTH_GOOGLE_SECRET)\s*[:=]\s*["']?[^\s"',}]+/gi,
+      /(client_secret|clientSecret|authorization[_-]?code|refresh_token|access_token|id_token|AUTH_SECRET|SMTP_PASSWORD|AUTH_GOOGLE_SECRET|(?:__Secure-)?authjs\.session-token(?:\.\d+)?)\s*[:=]\s*["']?[^\s"',;}]+/gi,
       "$1=[REDACTED]",
     )
     .replace(
       /([?&](?:code|client_secret|access_token|refresh_token|id_token)=)[^&\s]+/gi,
       "$1[REDACTED]",
-    );
+    )
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_.-]*)+/g, "[REDACTED_TOKEN]");
+}
+
+function serializeAuthLogValue(entry: unknown): string {
+  if (entry instanceof Error) {
+    return `${entry.name || "Error"}: ${entry.message}`;
+  }
+  if (
+    entry &&
+    typeof entry === "object" &&
+    "message" in entry &&
+    typeof (entry as { message: unknown }).message === "string"
+  ) {
+    const name =
+      "name" in entry &&
+      typeof (entry as { name: unknown }).name === "string"
+        ? (entry as { name: string }).name
+        : "Error";
+    return `${name}: ${(entry as { message: string }).message}`;
+  }
+  if (typeof entry === "string") {
+    return entry;
+  }
+  try {
+    return JSON.stringify(entry);
+  } catch {
+    return "[unserializable]";
+  }
+}
+
+/**
+ * Formats Auth.js v5 logger.error(errorOrCode, ...messages) cleanly:
+ * - Unwraps Error / AuthError type and underlying `cause.err` (omitted by String(err)).
+ * - Redacts secrets, OAuth codes, and compact JWT/JWE strings.
+ * - Routes expected unverifiable client-cookie JWTSessionError failures (other
+ *   than MissingSecret) to `warn` so Next.js RSC does not pop up an error overlay.
+ */
+export function formatAuthLoggerEntry(
+  codeOrError: unknown,
+  messages: unknown[],
+): { level: "warn" | "error"; line: string } {
+  const formattedExtra = messages.map(serializeAuthLogValue).filter(Boolean);
+
+  if (codeOrError instanceof Error) {
+    const authType =
+      "type" in codeOrError && typeof codeOrError.type === "string"
+        ? codeOrError.type
+        : codeOrError.name || "AuthError";
+
+    const causeErr =
+      codeOrError.cause &&
+      typeof codeOrError.cause === "object" &&
+      "err" in codeOrError.cause
+        ? (codeOrError.cause as { err: unknown }).err
+        : null;
+
+    const causeText = causeErr ? serializeAuthLogValue(causeErr) : null;
+    const causeIsMissingSecret =
+      (causeErr instanceof Error && causeErr.name === "MissingSecret") ||
+      (typeof causeText === "string" && /MissingSecret/i.test(causeText));
+
+    const parts = [
+      causeText ?? codeOrError.message,
+      ...formattedExtra,
+    ].filter((part): part is string => Boolean(part && part.trim()));
+
+    const safeDetails = redactAuthLogMessage(parts.join(" "));
+    const level: "warn" | "error" =
+      authType === "JWTSessionError" && !causeIsMissingSecret
+        ? "warn"
+        : "error";
+
+    return {
+      level,
+      line: safeDetails
+        ? `[auth][${authType}] ${safeDetails}`
+        : `[auth][${authType}]`,
+    };
+  }
+
+  const code = String(codeOrError);
+  const safe = redactAuthLogMessage(formattedExtra.join(" "));
+  return {
+    level: code === "JWTSessionError" ? "warn" : "error",
+    line: safe ? `[auth][${code}] ${safe}` : `[auth][${code}]`,
+  };
 }

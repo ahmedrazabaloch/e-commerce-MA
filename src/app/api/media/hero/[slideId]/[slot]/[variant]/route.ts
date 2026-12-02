@@ -41,7 +41,7 @@ export async function GET(_request: Request, context: RouteContext) {
       slot,
       variant,
       allowPrivate: false,
-      cacheControl: "public, max-age=60, stale-while-revalidate=30",
+      cacheControl: "public, max-age=30, must-revalidate",
     });
   } catch (error: unknown) {
     if (error instanceof HeroDomainError && error.code === "NOT_FOUND") {

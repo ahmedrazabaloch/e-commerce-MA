@@ -16,11 +16,11 @@ export function BagDrawer() {
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="absolute inset-0 bg-stone-950/40"
+        className="animate-in fade-in absolute inset-0 bg-stone-950/40 duration-300 ease-out motion-reduce:animate-none"
         aria-label="Close bag"
         onClick={() => setBagOpen(false)}
       />
-      <aside className="animate-in slide-in-from-right bg-background absolute inset-y-0 right-0 flex w-[min(100%,24rem)] flex-col shadow-xl duration-300">
+      <aside className="animate-in slide-in-from-right bg-background absolute inset-y-0 right-0 flex w-[min(100%,24rem)] flex-col shadow-xl duration-300 ease-out motion-reduce:animate-none">
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
           <h2 className="font-display text-2xl text-stone-900">Shopping bag</h2>
           <button
@@ -79,7 +79,7 @@ export function BagDrawer() {
           <Link
             href={UTILITY_LINKS.bag}
             onClick={() => setBagOpen(false)}
-            className="bg-primary text-primary-foreground block px-4 py-3 text-center text-xs tracking-[0.18em] uppercase"
+            className="bg-primary text-primary-foreground block px-4 py-3 text-center text-xs tracking-[0.18em] uppercase transition-opacity duration-200 ease-out hover:opacity-90 motion-reduce:transition-none"
           >
             View bag
           </Link>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { AuthErrorToast } from "@/components/auth/auth-error-toast";
 import { GoogleIcon } from "@/components/auth/google-icon";
+import { toast } from "@/components/notifications/toast";
 import {
   signInWithCredentialsAction,
   signInWithGoogleAction,
@@ -17,21 +18,29 @@ import {
   MAGIC_LINK_FAILED_MESSAGE,
   mapAuthErrorForUi,
 } from "@/modules/identity/auth-error-messages";
+import { authErrorNeedsRecoveryActions } from "@/modules/identity/auth-ui-feedback";
 
 const inputClass =
   "w-full rounded-sm border border-stone-400/70 bg-white px-3 py-2.5 text-sm text-stone-900 outline-none focus:border-stone-700";
+
+const SESSION_EXPIRED_TOAST_ID = "auth-session-expired";
+const SESSION_EXPIRED_MESSAGE =
+  "Your previous staff session expired. Sign in again and complete MFA to continue.";
 
 export function LoginForm({
   availability,
   callbackUrl,
   initialMode = "signin",
   initialErrorCode,
+  showSessionExpiredToast = false,
 }: {
   availability: AuthProviderAvailability;
   callbackUrl: string;
   initialMode?: "signin" | "register";
   /** Auth.js `?error=` code only — never a raw exception string. */
   initialErrorCode?: string | null;
+  /** When true, announce session expiry via global toast (banner stays visual-only). */
+  showSessionExpiredToast?: boolean;
 }) {
   const router = useRouter();
   const emailInputId = useId();
@@ -40,7 +49,6 @@ export function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [resolvedCallbackUrl, setResolvedCallbackUrl] = useState(callbackUrl);
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<AuthUiError | null>(() =>
     mapAuthErrorForUi(initialErrorCode, availability),
   );
@@ -83,9 +91,22 @@ export function LoginForm({
     window.history.replaceState(window.history.state, "", next);
   }, [initialErrorCode, callbackUrl]);
 
+  useEffect(() => {
+    if (!showSessionExpiredToast) {
+      return;
+    }
+    toast.warning(SESSION_EXPIRED_MESSAGE, { id: SESSION_EXPIRED_TOAST_ID });
+  }, [showSessionExpiredToast]);
+
+  useEffect(() => {
+    if (!error || authErrorNeedsRecoveryActions(error.kind)) {
+      return;
+    }
+    toast.error(error.message, { id: `auth-login-${error.kind}` });
+  }, [error]);
+
   function clearFeedback() {
     setError(null);
-    setMessage(null);
   }
 
   function focusEmailSignIn() {
@@ -96,6 +117,22 @@ export function LoginForm({
     });
   }
 
+  function publishActionFailure(
+    next: AuthUiError,
+    code?: "CONFIG" | "CREDENTIALS" | "PROVIDER" | "RATE_LIMIT" | "INTERNAL",
+  ): void {
+    if (code === "RATE_LIMIT") {
+      toast.warning(next.message, { id: "auth-login-rate-limit" });
+      setError(null);
+      return;
+    }
+    if (authErrorNeedsRecoveryActions(next.kind)) {
+      setError(next);
+      return;
+    }
+    setError(next);
+  }
+
   function onMagicLink() {
     clearFeedback();
     startTransition(async () => {
@@ -104,16 +141,23 @@ export function LoginForm({
         callbackUrl: resolvedCallbackUrl,
       });
       if (!result.ok) {
-        setError({
-          kind: "magic_link",
-          message: MAGIC_LINK_FAILED_MESSAGE,
-        });
+        publishActionFailure(
+          {
+            kind: "magic_link",
+            message:
+              result.code === "CONFIG"
+                ? result.error
+                : MAGIC_LINK_FAILED_MESSAGE,
+          },
+          result.code,
+        );
         return;
       }
-      setMessage(
+      toast.success(
         mode === "register"
           ? "Check your email to create your account. The Magic Link expires in 15 minutes."
           : "Check your email for a Magic Link. The link expires in 15 minutes.",
+        { id: "auth-magic-link-sent" },
       );
       router.push("/auth/verify-request");
       router.refresh();
@@ -130,14 +174,21 @@ export function LoginForm({
         callbackUrl: resolvedCallbackUrl,
       });
       if (!result.ok) {
-        setError({
-          kind: "credentials",
-          message:
-            result.code === "CREDENTIALS"
-              ? CREDENTIALS_FAILED_MESSAGE
-              : (mapAuthErrorForUi("CredentialsSignin", availability)
-                  ?.message ?? CREDENTIALS_FAILED_MESSAGE),
-        });
+        publishActionFailure(
+          {
+            kind: "credentials",
+            message:
+              result.code === "CREDENTIALS"
+                ? CREDENTIALS_FAILED_MESSAGE
+                : (mapAuthErrorForUi("CredentialsSignin", availability)
+                    ?.message ?? CREDENTIALS_FAILED_MESSAGE),
+          },
+          result.code,
+        );
+        return;
+      }
+      if (result.redirectTo) {
+        window.location.assign(result.redirectTo);
       }
     });
   }
@@ -154,20 +205,25 @@ export function LoginForm({
         callbackUrl: resolvedCallbackUrl,
       });
       if (!result.ok) {
-        setError(
+        publishActionFailure(
           mapAuthErrorForUi("OAuthCallback", availability) ?? {
             kind: "google",
             message:
               "We couldn't complete your Google sign-in. Please try again or use email sign-in.",
           },
+          result.code,
         );
       }
     });
   }
 
+  const showAuthErrorToast = error
+    ? authErrorNeedsRecoveryActions(error.kind)
+    : false;
+
   return (
     <div className="space-y-6">
-      {error ? (
+      {showAuthErrorToast && error ? (
         <AuthErrorToast
           error={error}
           onDismiss={clearFeedback}
@@ -188,7 +244,7 @@ export function LoginForm({
       <div className="bg-card flex gap-2 rounded-sm border border-stone-300/80 p-1">
         <button
           type="button"
-          className={`flex-1 rounded-sm px-3 py-2 text-sm transition ${
+          className={`flex-1 rounded-sm px-3 py-2 text-sm transition-[background-color,color] duration-200 ease-out motion-reduce:transition-none ${
             mode === "signin"
               ? "bg-stone-900 text-stone-50"
               : "text-stone-700 hover:bg-stone-200/50"
@@ -202,7 +258,7 @@ export function LoginForm({
         </button>
         <button
           type="button"
-          className={`flex-1 rounded-sm px-3 py-2 text-sm transition ${
+          className={`flex-1 rounded-sm px-3 py-2 text-sm transition-[background-color,color] duration-200 ease-out motion-reduce:transition-none ${
             mode === "register"
               ? "bg-stone-900 text-stone-50"
               : "text-stone-700 hover:bg-stone-200/50"
@@ -221,7 +277,7 @@ export function LoginForm({
           type="button"
           disabled={pending}
           onClick={onGoogle}
-          className="inline-flex w-full items-center justify-center gap-3 rounded-sm border border-stone-400/80 bg-white px-4 py-2.5 text-sm font-medium text-stone-900 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-3 rounded-sm border border-stone-400/80 bg-white px-4 py-2.5 text-sm font-medium text-stone-900 transition-[background-color,opacity] duration-200 ease-out hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
         >
           <GoogleIcon />
           Continue with Google
@@ -262,7 +318,7 @@ export function LoginForm({
             type="button"
             disabled={pending || !email}
             onClick={onMagicLink}
-            className="w-full rounded-sm bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-50 transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-sm bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-50 transition-[background-color,opacity] duration-200 ease-out hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
           >
             {pending ? "Sending…" : "Continue with Magic Link"}
           </button>
@@ -296,7 +352,7 @@ export function LoginForm({
             <button
               type="submit"
               disabled={pending || !email || !password}
-              className="w-full rounded-sm border border-stone-400 bg-transparent px-4 py-2.5 text-sm font-medium text-stone-900 transition hover:bg-stone-200/40 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-sm border border-stone-400 bg-transparent px-4 py-2.5 text-sm font-medium text-stone-900 transition-[background-color,opacity] duration-200 ease-out hover:bg-stone-200/40 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             >
               {pending ? "Signing in…" : "Sign in with password"}
             </button>
@@ -309,15 +365,6 @@ export function LoginForm({
           </p>
         )}
       </div>
-
-      {message ? (
-        <p
-          className="rounded-sm border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950"
-          role="status"
-        >
-          {message}
-        </p>
-      ) : null}
 
       <p className="text-center text-sm text-stone-600">
         {mode === "signin" ? (

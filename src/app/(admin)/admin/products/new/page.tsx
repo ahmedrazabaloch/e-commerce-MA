@@ -1,6 +1,9 @@
-import Link from "next/link";
 import { ProductForm } from "@/components/admin/product-form";
-import { AdminPageHeader, AdminPanel } from "@/components/admin/ui";
+import {
+  AdminLinkButton,
+  AdminPageHeader,
+  AdminPanel,
+} from "@/components/admin/ui";
 import {
   adminListCategories,
   adminListFabricCodes,
@@ -23,17 +26,14 @@ export default async function AdminNewProductPage() {
   ]);
 
   return (
-    <div>
+    <div className="space-y-6 pb-6">
       <AdminPageHeader
         title="New product"
-        description="Creates as DRAFT. Publish with the lifecycle controls after review."
+        description="Creates as DRAFT. Publish with the lifecycle controls on the product detail page after review."
         actions={
-          <Link
-            href="/admin/products"
-            className="text-sm text-stone-600 hover:underline"
-          >
+          <AdminLinkButton href="/admin/products" variant="secondary">
             Back to products
-          </Link>
+          </AdminLinkButton>
         }
       />
       <AdminPanel>

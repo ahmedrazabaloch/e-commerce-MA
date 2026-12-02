@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MFA_PENDING_TYP } from "@/modules/identity/constants";
 import {
-  AuthorizationError,
   isMfaPendingClaims,
   requireStaffPermission,
 } from "@/modules/identity/rbac/authorize";
@@ -21,6 +20,18 @@ describe("MFA-pending authorization isolation", () => {
         { typ: MFA_PENDING_TYP, sub: "user-1", challengeId: "c1" },
         "admin.access",
       ),
-    ).rejects.toBeInstanceOf(AuthorizationError);
+    ).rejects.toMatchObject({
+      name: "AuthorizationError",
+      code: "MFA_PENDING",
+    });
+  });
+
+  it("marks missing claims as unauthenticated without DB access", async () => {
+    await expect(
+      requireStaffPermission({} as never, { typ: "session" }, "admin.access"),
+    ).rejects.toMatchObject({
+      name: "AuthorizationError",
+      code: "UNAUTHENTICATED",
+    });
   });
 });

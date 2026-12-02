@@ -2,13 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setRelatedProductsAdminAction } from "@/modules/catalog/admin/actions";
-import type { CatalogProductDto } from "@/modules/catalog/types";
+import {
+  notifyAdminMutationFailure,
+  notifyAdminMutationSuccess,
+} from "@/components/admin/admin-mutation-toast";
 import {
   AdminButton,
   AdminField,
   adminInputClass,
 } from "@/components/admin/ui";
+import { setRelatedProductsAdminAction } from "@/modules/catalog/admin/actions";
+import type { CatalogProductDto } from "@/modules/catalog/types";
 
 export function RelatedProductsForm({
   product,
@@ -31,9 +35,15 @@ export function RelatedProductsForm({
         relatedProductIds: selected,
       });
       if (!result.ok) {
+        notifyAdminMutationFailure(result, {
+          id: "admin-product-related",
+        });
         setError(result.error);
         return;
       }
+      notifyAdminMutationSuccess("Related products updated.", {
+        id: `admin-product-related-${product.id}`,
+      });
       router.refresh();
     });
   }
@@ -70,7 +80,7 @@ export function RelatedProductsForm({
       {error ? (
         <p
           className="rounded-sm border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900"
-          role="alert"
+          aria-hidden="true"
         >
           {error}
         </p>

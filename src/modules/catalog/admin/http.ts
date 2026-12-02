@@ -14,6 +14,7 @@ import {
   AuthorizationError,
   type SessionClaims,
 } from "@/modules/identity/rbac/authorize";
+import { invalidateStorefrontCatalogCache } from "@/modules/storefront/cache";
 
 const PRIVATE_NO_STORE = "private, no-store";
 
@@ -62,6 +63,9 @@ export async function handleCatalogAdminRequest<T>(
     }
     await authorizeCatalogAdmin(prisma, claims);
     const data = await run(prisma, claims);
+    if (!SAFE_METHODS.has(request.method.toUpperCase())) {
+      invalidateStorefrontCatalogCache();
+    }
     return jsonCatalogAdminResult(catalogAdminOk(data));
   } catch (error: unknown) {
     return jsonCatalogAdminResult(mapCatalogAdminError(error));

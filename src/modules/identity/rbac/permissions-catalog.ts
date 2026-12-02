@@ -35,6 +35,11 @@ export const PERMISSION_CATALOG = [
       "Review and manage product quotation inquiries (respond, accept, reject).",
   },
   {
+    key: "admin.newsletter.manage",
+    description:
+      "View and manage newsletter subscribers (unsubscribe, reactivate, export).",
+  },
+  {
     key: "admin.orders.read",
     description: "View customer orders.",
   },

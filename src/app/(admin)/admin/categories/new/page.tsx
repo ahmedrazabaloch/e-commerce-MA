@@ -1,23 +1,23 @@
-import Link from "next/link";
 import { CategoryForm } from "@/components/admin/category-form";
-import { AdminPageHeader, AdminPanel } from "@/components/admin/ui";
+import {
+  AdminLinkButton,
+  AdminPageHeader,
+  AdminPanel,
+} from "@/components/admin/ui";
 import { requireAdminCatalogPageAccess } from "@/modules/catalog/admin/page-access";
 
 export default async function AdminNewCategoryPage() {
   await requireAdminCatalogPageAccess("/admin/categories/new");
 
   return (
-    <div>
+    <div className="space-y-6 pb-6">
       <AdminPageHeader
         title="New category"
-        description="Slug must be lowercase kebab-case."
+        description="Slug must be lowercase kebab-case. Activation is managed after create from the categories list or edit page."
         actions={
-          <Link
-            href="/admin/categories"
-            className="text-sm text-stone-600 hover:underline"
-          >
+          <AdminLinkButton href="/admin/categories" variant="secondary">
             Back to categories
-          </Link>
+          </AdminLinkButton>
         }
       />
       <AdminPanel>

@@ -9,30 +9,28 @@ type HomeHeroProps = {
 export function HomeHero({ slides }: HomeHeroProps) {
   return (
     <HeroCarousel slides={slides}>
-      <div className="mx-auto flex min-h-[78vh] max-w-7xl">
-        <div className="animate-in fade-in flex max-w-xl flex-col justify-end gap-8 px-4 pt-16 pb-24 duration-700 md:px-8 md:pt-24 md:pb-28">
-          <p className="text-[0.7rem] tracking-[0.35em] uppercase opacity-70">
+      <div className="mx-auto flex min-h-[78vh] max-w-7xl items-end justify-start px-4 pt-12 pb-20 md:px-8 md:pb-24">
+        {/*
+          Compact bottom-left editorial block — clears carousel controls below
+          and keeps the model, silhouette, and embroidery unobstructed.
+        */}
+        <div className="animate-in fade-in bg-brand-espresso/28 relative z-10 flex w-full max-w-[19.5rem] flex-col gap-3 rounded-sm px-4 py-4 backdrop-blur-[2px] duration-700 sm:max-w-[22.5rem] md:px-5 md:py-5">
+          <p className="text-brand-ivory/85 text-[0.65rem] tracking-[0.32em] uppercase">
             Mehmooda Aftab
           </p>
-          <h1 className="font-display text-5xl leading-[0.95] tracking-wide md:text-7xl">
+          <h1 className="font-display text-3xl leading-[1.04] tracking-wide sm:text-4xl md:text-[2.5rem]">
             Clothes made to be loved.
           </h1>
-          <p className="text-brand-ivory/80 max-w-md text-sm leading-relaxed md:text-base">
+          <p className="text-brand-ivory/90 text-xs leading-relaxed sm:text-[0.8125rem]">
             Luxury prêt, formals, bridals, and home textiles from a Karachi
             atelier — embroidery with restraint, silhouettes with presence.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="pt-1">
             <Link
               href="/collections/new-arrivals"
-              className="bg-brand-ivory text-brand-espresso px-6 py-3 text-xs tracking-[0.2em] uppercase"
+              className="bg-brand-ivory text-brand-espresso hover:bg-brand-champagne inline-block px-5 py-2.5 text-[0.68rem] tracking-[0.2em] uppercase transition-colors"
             >
               Explore new arrivals
-            </Link>
-            <Link
-              href="/atelier"
-              className="border-brand-ivory/40 text-brand-ivory border px-6 py-3 text-xs tracking-[0.2em] uppercase"
-            >
-              Visit the atelier
             </Link>
           </div>
         </div>

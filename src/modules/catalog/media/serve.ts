@@ -1,8 +1,7 @@
-import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import type { PrismaClient } from "@/generated/prisma/client";
+import { createCancelSafeFileStream } from "@/lib/http/file-stream";
 import { CatalogDomainError } from "@/modules/catalog/errors";
 import type { ProductImageVariant } from "@/modules/catalog/media/constants";
 import { resolveProductImageFile } from "@/modules/catalog/media/image-service";
@@ -24,8 +23,9 @@ export async function serveProductImageResponse(
     allowPrivate: input.allowPrivate,
   });
 
+  let info;
   try {
-    const info = await stat(resolved.absolutePath);
+    info = await stat(resolved.absolutePath);
     if (!info.isFile()) {
       throw new CatalogDomainError("NOT_FOUND", "Product image not found.");
     }
@@ -33,13 +33,13 @@ export async function serveProductImageResponse(
     throw new CatalogDomainError("NOT_FOUND", "Product image not found.");
   }
 
-  const nodeStream = createReadStream(resolved.absolutePath);
-  const webStream = Readable.toWeb(nodeStream) as unknown as ReadableStream;
+  const webStream = createCancelSafeFileStream(resolved.absolutePath);
 
   return new NextResponse(webStream, {
     status: 200,
     headers: {
       "Content-Type": resolved.contentType,
+      "Content-Length": String(info.size),
       "Cache-Control": input.cacheControl,
       "X-Content-Type-Options": "nosniff",
     },

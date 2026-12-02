@@ -15,9 +15,10 @@ import {
   DEFAULT_CUSTOMER_PATH,
   sanitizeCallbackUrl,
 } from "@/modules/identity/auth-redirect";
+import { setAuthToastFlash } from "@/modules/identity/auth-toast-flash";
 
 export type AuthActionResult =
-  | { ok: true }
+  | { ok: true; redirectTo?: string }
   | {
       ok: false;
       error: string;
@@ -150,12 +151,28 @@ export async function signInWithCredentialsAction(input: {
     }
 
     const continuePath = buildAuthContinuePath(input.callbackUrl);
-    await signIn("credentials", {
+    const result = await signIn("credentials", {
       email,
       password: input.password,
       redirectTo: continuePath,
+      redirect: false,
     });
-    return { ok: true };
+
+    if (
+      result &&
+      typeof result === "object" &&
+      "error" in result &&
+      result.error
+    ) {
+      return {
+        ok: false,
+        error: "Invalid email or password. Please try again.",
+        code: "CREDENTIALS",
+      };
+    }
+
+    // Success toast flash is set on /auth/continue after server-side routing.
+    return { ok: true, redirectTo: continuePath };
   } catch (error: unknown) {
     if (
       error &&
@@ -210,7 +227,11 @@ export async function resolveLoginCallbackUrl(
 /**
  * Official Auth.js server sign-out. Redirects to the storefront home.
  * Does not accept client-supplied destinations.
+ * Toast flash is set only after Auth.js sign-out succeeds.
  */
 export async function signOutAction(): Promise<void> {
-  await signOut({ redirectTo: DEFAULT_CUSTOMER_PATH });
+  const { redirect } = await import("next/navigation");
+  await signOut({ redirect: false });
+  await setAuthToastFlash("signed_out");
+  redirect(DEFAULT_CUSTOMER_PATH);
 }

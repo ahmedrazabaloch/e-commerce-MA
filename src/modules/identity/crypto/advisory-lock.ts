@@ -175,3 +175,60 @@ export async function withHomepageHeroSlideLock<T>(
     return fn(tx);
   });
 }
+
+function homepageContentLockKeys(
+  scope: "section" | "item",
+  target: string,
+): { key1: number; key2: number } {
+  const digest = createHash("sha256")
+    .update(`ma.homepage.content.${scope}.lock.v1\0`, "utf8")
+    .update(target, "utf8")
+    .digest();
+
+  return {
+    key1: digest.readInt32BE(0),
+    key2: digest.readInt32BE(4),
+  };
+}
+
+/** Section-wide lock for seeding defaults, creating cards, or reordering a section. */
+export function homepageContentSectionAdvisoryLockKeys(sectionKey: string): {
+  key1: number;
+  key2: number;
+} {
+  return homepageContentLockKeys("section", sectionKey);
+}
+
+/** Per-item lock for updating, uploading/replacing media, or deleting a content item. */
+export function homepageContentItemAdvisoryLockKeys(itemId: string): {
+  key1: number;
+  key2: number;
+} {
+  return homepageContentLockKeys("item", itemId);
+}
+
+export async function withHomepageContentSectionLock<T>(
+  prisma: PrismaClient,
+  sectionKey: string,
+  fn: (tx: PrismaTransactionClient) => Promise<T>,
+): Promise<T> {
+  const { key1, key2 } = homepageContentSectionAdvisoryLockKeys(sectionKey);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${key1}::int4, ${key2}::int4)`;
+    return fn(tx);
+  });
+}
+
+export async function withHomepageContentItemLock<T>(
+  prisma: PrismaClient,
+  itemId: string,
+  fn: (tx: PrismaTransactionClient) => Promise<T>,
+): Promise<T> {
+  const { key1, key2 } = homepageContentItemAdvisoryLockKeys(itemId);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${key1}::int4, ${key2}::int4)`;
+    return fn(tx);
+  });
+}
